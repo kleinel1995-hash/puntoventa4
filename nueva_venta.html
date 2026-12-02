@@ -87,7 +87,7 @@ body{background:var(--fondo);color:var(--texto);overflow:hidden}
 
 /* LECTOR DE CÓDIGOS */
 #scanner{width:100%;height:300px;background:#111;overflow:hidden;border-radius:12px;position:relative}
-#scanner video{position:absolute!important;inset:0;width:100%!important;height:100%!important;object-fit:cover!important}
+#scanner video{position:absolute!important;inset:0;width:100%!important;height:100%!important;object-fit:contain!important}
 #scanner canvas{position:absolute!important;inset:0;width:100%!important;height:100%!important;pointer-events:none}
 #lectorFisico{width:100%;height:55px;border:2px solid var(--azul);border-radius:12px;padding:0 14px;font-size:22px;outline:none;text-align:center;letter-spacing:1px}
 #lectorFisico:focus{box-shadow:0 0 0 4px #0b7cff22}
@@ -604,7 +604,7 @@ $("buscar").addEventListener("input",e=>{
 });
 
 /* =========================================
-   LECTOR DE CÓDIGOS CORREGIDO
+   LECTOR DE CÓDIGOS
 ========================================= */
 
 let scannerActivo=false;
@@ -669,9 +669,23 @@ $("lectorFisico").addEventListener("keydown",e=>{
  }
 });
 
+$("codigoManualMovil").addEventListener("keydown",e=>{
+ if(e.key==="Enter"){
+  e.preventDefault();
+  procesarCodigoEscaneado($("codigoManualMovil").value);
+ }
+});
+
 function aceptarCodigoManual(){
  const codigo=esCelular()?$("codigoManualMovil").value:$("lectorFisico").value;
  procesarCodigoEscaneado(codigo);
+}
+
+function obtenerCodigoProducto(p){
+ return [
+  p.codigo,p.codigoBarras,p.barcode,p.barCode,
+  p.codigo_barra,p.ean,p.upc,p.sku
+ ];
 }
 
 function procesarCodigoEscaneado(codigo){
@@ -685,17 +699,15 @@ function procesarCodigoEscaneado(codigo){
  if(procesandoCodigo)return;
 
  const ahora=Date.now();
-
  if(codigo===ultimoCodigoEscaneado&&ahora-ultimoMomentoEscaneo<900)return;
 
  procesandoCodigo=true;
  ultimoCodigoEscaneado=codigo;
  ultimoMomentoEscaneo=ahora;
 
- const producto=productos.find(p=>{
-  const codigos=[p.codigo,p.codigoBarras,p.barcode,p.codigo_barra,p.ean,p.upc];
-  return codigos.some(c=>normalizarCodigo(c)===codigo);
- });
+ const producto=productos.find(p=>
+  obtenerCodigoProducto(p).some(c=>normalizarCodigo(c)===codigo)
+ );
 
  if(!producto){
   mostrarEstadoScanner("No existe un producto con el código: "+codigo,"error");
@@ -715,6 +727,17 @@ function procesarCodigoEscaneado(codigo){
 
  if(agregado){
   mostrarEstadoScanner("✓ "+producto.nombre+" agregado correctamente.","exito");
+
+  // CAMBIO: EN MÓVIL REGRESA AUTOMÁTICAMENTE AL DETALLE DE VENTA
+  if(esCelular()){
+   setTimeout(()=>{
+    cerrarScanner();
+    document.body.classList.remove("modo-productos");
+    mostrarDetalleMovil();
+    pintarCarrito();
+   },500);
+  }
+
  }else{
   mostrarEstadoScanner("No se pudo agregar. Revisa el inventario.","error");
  }
@@ -817,7 +840,6 @@ async function iniciarCamara(){
   console.error("Error de cámara:",error);
 
   let mensaje="No se pudo abrir la cámara.";
-
   if(error.name==="NotAllowedError")mensaje="Permite el acceso a la cámara desde los permisos del navegador.";
   if(error.name==="NotFoundError")mensaje="No se encontró una cámara disponible.";
   if(error.name==="NotReadableError")mensaje="La cámara está siendo utilizada por otra aplicación.";
@@ -834,7 +856,6 @@ async function escanearVideoNativo(){
  try{
   if(scannerVideo.readyState>=HTMLMediaElement.HAVE_CURRENT_DATA){
    const resultados=await scannerDetector.detect(scannerVideo);
-
    if(resultados.length){
     const codigo=normalizarCodigo(resultados[0].rawValue);
     if(codigo)procesarCodigoEscaneado(codigo);
@@ -883,9 +904,9 @@ async function iniciarQuagga(){
    type:"LiveStream",
    target:contenedor,
    constraints:{
-    facingMode:"environment",
-    width:{min:320,ideal:1280},
-    height:{min:240,ideal:720}
+    facingMode:{ideal:"environment"},
+    width:{ideal:1280},
+    height:{ideal:720}
    }
   },
   locator:{
