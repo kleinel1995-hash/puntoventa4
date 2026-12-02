@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -92,16 +93,17 @@ body{background:var(--fondo);color:var(--texto);overflow:hidden}
 #fondoMenu{position:fixed;inset:75px 0 0;background:#0008;z-index:1990;opacity:0;visibility:hidden}
 #fondoMenu.activo{opacity:1;visibility:visible}
 
-/* LECTOR DE CÓDIGO */
 #scanner{width:100%;height:260px;background:#111;overflow:hidden;border-radius:12px}
 #scanner video{width:100%;height:100%;object-fit:cover}
 #scanner canvas{display:none}
 #lectorFisico{width:100%;height:55px;border:2px solid var(--azul);border-radius:12px;padding:0 14px;font-size:22px;outline:none;text-align:center;letter-spacing:1px}
 #lectorFisico:focus{box-shadow:0 0 0 4px #0b7cff22}
 .scan-instruccion{text-align:center;color:#64748b;font-size:14px;line-height:1.5;margin:12px 0}
-.scan-estado{text-align:center;font-size:13px;color:#64748b;margin-top:10px}
+.scan-estado{text-align:center;font-size:13px;color:#64748b;margin-top:10px;line-height:1.5}
 .solo-pc,.solo-movil{display:none}
 #scannerModal .modal-box{max-width:430px}
+.scan-exito{color:#16a34a!important;font-weight:bold}
+.scan-error{color:#dc2626!important;font-weight:bold}
 
 @media(max-width:1100px){
  .content{right:0}
@@ -124,7 +126,6 @@ body{background:var(--fondo);color:var(--texto);overflow:hidden}
  .header-right{gap:10px}
  .cart{font-size:25px;color:#111827}
  .cart span{width:25px;height:25px;top:-10px;right:-10px;font-size:13px}
-
  .content{display:none}
  .sale-detail{display:flex;position:fixed;top:65px;left:0;right:0;bottom:0;width:100%;height:auto;transform:none;transition:none;border:0;box-shadow:none;background:#fff}
  .sale-detail h2{min-height:75px;padding:20px 18px;font-size:24px;border-bottom:1px solid #e5e7eb}
@@ -137,7 +138,6 @@ body{background:var(--fondo);color:var(--texto);overflow:hidden}
  .pay{height:90px;border-radius:18px;font-size:25px;margin-top:8px}
  .actions{gap:14px;margin-top:18px}
  .actions button{height:78px;border-radius:18px;font-size:19px}
-
  body.modo-productos .content{display:block;position:fixed;top:65px;left:0;right:0;bottom:0;overflow:auto;background:#f3f6fb}
  body.modo-productos .sale-detail{display:none}
  body.modo-productos .products-title{padding:22px 18px 0;font-size:23px}
@@ -147,7 +147,6 @@ body{background:var(--fondo);color:var(--texto);overflow:hidden}
  body.modo-productos .product h3{font-size:17px;min-height:45px;line-height:1.3;margin-bottom:12px;overflow-wrap:anywhere}
  body.modo-productos .product b{display:block;font-size:25px;margin-bottom:12px}
  body.modo-productos .stock{font-size:16px;line-height:1.35;margin-top:10px;overflow-wrap:anywhere}
-
  #fondoMenu{inset:65px 0 0}
  .sidebar{top:65px;width:230px}
  .modal-box{border-radius:20px}
@@ -329,12 +328,10 @@ body{background:var(--fondo);color:var(--texto);overflow:hidden}
  </div>
 </div>
 
-<!-- MODAL DEL LECTOR -->
 <div class="modal" id="modalScanner">
  <div class="modal-box">
   <h2 id="tituloScanner">Escanear código</h2>
 
-  <!-- PC: lector físico -->
   <div class="solo-pc" id="panelLectorFisico">
    <p class="scan-instruccion">
     Conecta tu lector USB o Bluetooth y escanea el código de barras.
@@ -358,7 +355,6 @@ body{background:var(--fondo);color:var(--texto);overflow:hidden}
    </p>
   </div>
 
-  <!-- CELULAR: cámara -->
   <div class="solo-movil" id="panelCamara">
    <div id="scanner"></div>
    <p class="scan-instruccion" id="alertaScanner">
@@ -381,6 +377,8 @@ let productos=[],carrito=[],pendiente=null,seleccionado=-1;
 let scannerActivo=false,detectorRegistrado=false;
 let procesandoCodigo=false;
 let scannerIniciando=false;
+let ultimoCodigoEscaneado="";
+let ultimoMomentoEscaneo=0;
 
 const $=id=>document.getElementById(id);
 
@@ -559,14 +557,14 @@ function sumarAlCarrito(p,c){
 
  if(!Number.isInteger(c)||c<1){
   alert("Cantidad inválida");
-  return;
+  return false;
  }
 
  let it=carrito.find(x=>identidad(x,p));
 
  if((it?it.cantidad:0)+c>Number(p.stock)){
   alert("Stock insuficiente. Disponible: "+p.stock);
-  return;
+  return false;
  }
 
  if(it){
@@ -588,6 +586,8 @@ function sumarAlCarrito(p,c){
  cerrarModalCantidad();
  pintarCarrito();
  mostrarDetalleMovil();
+
+ return true;
 }
 
 function confirmarCantidad(){
@@ -907,27 +907,53 @@ $("buscar").addEventListener("input",e=>{
    LECTOR DE CÓDIGOS DE BARRAS
    PC: lector físico USB / Bluetooth
    CELULAR: cámara trasera
+
+   AL DETECTAR:
+   - Agrega automáticamente al carrito.
+   - Si ya existe, aumenta la cantidad.
+   - Mantiene el lector abierto para seguir escaneando.
 ===================================================== */
 
 function esCelular(){
  return window.matchMedia("(max-width: 700px)").matches;
 }
 
+function normalizarCodigo(codigo){
+ return String(codigo??"")
+  .trim()
+  .replace(/\s+/g,"");
+}
+
+function mostrarEstadoScanner(mensaje,tipo="normal"){
+ const estado=esCelular()?"alertaScanner":"estadoLector";
+
+ if($(estado)){
+  $(estado).textContent=mensaje;
+  $(estado).className=tipo==="exito"
+   ?"scan-instruccion scan-exito"
+   :tipo==="error"
+   ?"scan-instruccion scan-error"
+   :esCelular()
+   ?"scan-instruccion"
+   :"scan-estado";
+ }
+}
+
 function abrirScanner(){
 
  procesandoCodigo=false;
+ ultimoCodigoEscaneado="";
+ ultimoMomentoEscaneo=0;
 
  $("modalScanner").classList.add("active");
 
  if(esCelular()){
-  // En celular se activa la cámara.
   $("panelCamara").style.display="block";
   $("panelLectorFisico").style.display="none";
   $("btnAceptarCodigo").textContent="Código manual";
 
   iniciarCamara();
  }else{
-  // En PC no se utiliza cámara.
   $("panelCamara").style.display="none";
   $("panelLectorFisico").style.display="block";
   $("btnAceptarCodigo").textContent="Aceptar código";
@@ -937,7 +963,6 @@ function abrirScanner(){
 
   detenerCamara();
 
-  // El lector físico funciona como un teclado.
   setTimeout(()=>{
    $("lectorFisico").focus();
   },150);
@@ -970,54 +995,93 @@ function aceptarCodigoManual(){
 }
 
 
-/* PROCESAR CÓDIGO Y AGREGAR AL CARRITO */
+/* PROCESAMIENTO AUTOMÁTICO DEL CÓDIGO */
 
 function procesarCodigoEscaneado(codigo){
 
  if(procesandoCodigo)return;
 
- codigo=String(codigo||"").trim();
+ codigo=normalizarCodigo(codigo);
 
  if(!codigo){
-  $("estadoLector").textContent="No se recibió ningún código.";
-  $("lectorFisico").focus();
+  mostrarEstadoScanner("No se recibió ningún código.","error");
+
+  if(!esCelular())$("lectorFisico").focus();
+
+  return;
+ }
+
+ // Evitar que la cámara registre repetidamente
+ // el mismo código en una fracción de segundo.
+ const ahora=Date.now();
+
+ if(codigo===ultimoCodigoEscaneado&&ahora-ultimoMomentoEscaneo<1100){
   return;
  }
 
  procesandoCodigo=true;
+ ultimoCodigoEscaneado=codigo;
+ ultimoMomentoEscaneo=ahora;
 
- // Buscar coincidencia exacta del código.
- const producto=productos.find(p=>
-  String(p.codigo??"").trim()===codigo
- );
+ // Busca coincidencia exacta en código o código de barras.
+ const producto=productos.find(p=>{
+  const codigoProducto=normalizarCodigo(
+   p.codigo??p.codigoBarras??p.barcode??""
+  );
 
- cerrarScanner();
+  return codigoProducto===codigo;
+ });
 
  if(!producto){
+  mostrarEstadoScanner("No se encontró el producto: "+codigo,"error");
+
+  if(!esCelular()){
+   $("lectorFisico").value="";
+   $("lectorFisico").focus();
+  }
+
   procesandoCodigo=false;
-
-  alert("No se encontró ningún producto con el código: "+codigo);
-
   return;
  }
 
  if(Number(producto.stock)<=0){
+  mostrarEstadoScanner("Sin existencias: "+producto.nombre,"error");
+
+  if(!esCelular()){
+   $("lectorFisico").value="";
+   $("lectorFisico").focus();
+  }
+
   procesandoCodigo=false;
-
-  alert("El producto "+producto.nombre+" no tiene existencias.");
-
   return;
  }
 
- // Agregar directamente una unidad al detalle de venta.
- sumarAlCarrito(producto,1);
+ // Agregar UNA unidad directamente, sin abrir
+ // la ventana de selección de cantidad.
+ const agregado=sumarAlCarrito(producto,1);
 
- // Mostrar el detalle actualizado.
- if(innerWidth<=700){
-  document.body.classList.remove("modo-productos");
+ if(agregado){
+  mostrarEstadoScanner(
+   "✓ "+producto.nombre+" agregado al detalle de venta.",
+   "exito"
+  );
+ }else{
+  mostrarEstadoScanner(
+   "No se pudo agregar "+producto.nombre+". Revisa el stock.",
+   "error"
+  );
  }
 
- procesandoCodigo=false;
+ // Preparar el lector físico para el siguiente producto.
+ if(!esCelular()){
+  $("lectorFisico").value="";
+  $("lectorFisico").focus();
+ }
+
+ // Liberar el procesamiento después de un pequeño intervalo.
+ setTimeout(()=>{
+  procesandoCodigo=false;
+ },250);
 }
 
 
@@ -1092,7 +1156,7 @@ function iniciarCamara(){
   }
 
   $("alertaScanner").textContent=
-   "Apunta la cámara trasera al código de barras.";
+   "Apunta la cámara al código. El producto se agregará automáticamente.";
  });
 }
 
@@ -1132,6 +1196,8 @@ function cerrarScanner(){
  $("modalScanner").classList.remove("active");
 
  detenerCamara();
+
+ procesandoCodigo=false;
 
  if(!esCelular()){
   $("lectorFisico").value="";
