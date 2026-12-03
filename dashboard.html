@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -54,7 +55,19 @@ body{
     gap:18px;
 }
 
-.header-left i{
+.menu-toggle{
+    border:0;
+    background:transparent;
+    cursor:pointer;
+    color:var(--texto);
+    width:35px;
+    height:40px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+
+.menu-toggle i{
     font-size:26px;
 }
 
@@ -68,22 +81,6 @@ body{
     gap:18px;
 }
 
-.user{
-    display:flex;
-    align-items:center;
-    gap:12px;
-}
-
-.user img{
-    width:45px;
-    height:45px;
-    border-radius:50%;
-}
-
-.user small{
-    color:var(--gris);
-}
-
 .sidebar{
     position:fixed;
     top:75px;
@@ -93,7 +90,8 @@ body{
     background:white;
     border-right:1px solid var(--linea);
     padding:22px 12px;
-    z-index:900;
+    z-index:1100;
+    overflow-y:auto;
 }
 
 .menu-item{
@@ -118,6 +116,7 @@ body{
 .menu-item i{
     font-size:18px;
     width:22px;
+    text-align:center;
 }
 
 .menu-item.active{
@@ -130,6 +129,10 @@ body{
     margin-top:35px;
     border-top:1px solid var(--linea);
     padding-top:15px;
+}
+
+.menu-overlay{
+    display:none;
 }
 
 .content{
@@ -251,6 +254,7 @@ body{
     border-radius:20px;
     padding:28px;
     min-height:360px;
+    min-width:0;
 }
 
 .chart-card h3{
@@ -285,6 +289,7 @@ body{
     display:grid;
     gap:18px;
     flex:1;
+    min-width:0;
 }
 
 .legend-row{
@@ -293,18 +298,22 @@ body{
     justify-content:space-between;
     font-weight:bold;
     font-size:16px;
+    gap:8px;
 }
 
 .legend-left{
     display:flex;
     align-items:center;
     gap:12px;
+    min-width:0;
+    overflow-wrap:anywhere;
 }
 
 .dot{
     width:13px;
     height:13px;
     border-radius:50%;
+    flex-shrink:0;
 }
 
 .payment-list{
@@ -323,6 +332,7 @@ body{
     font-weight:bold;
     color:#334155;
     font-size:17px;
+    gap:10px;
 }
 
 .bar{
@@ -346,7 +356,7 @@ body{
     padding:25px 0;
 }
 
-@media(max-width:1000px){
+@media(max-width:1000px) and (min-width:701px){
     .sidebar{
         width:82px;
     }
@@ -373,36 +383,110 @@ body{
     }
 }
 
-@media(max-width:650px){
+/* VISTA MOVIL: MENU IGUAL AL DE PRODUCTOS */
+@media(max-width:700px){
+
     body{
         overflow:auto;
     }
 
     .header{
-        height:65px;
-        padding:0 12px;
+        height:120px;
+        padding:0 18px;
+        justify-content:flex-start;
+        gap:15px;
+    }
+
+    .header-left{
+        gap:14px;
+    }
+
+    .menu-toggle{
+        width:42px;
+        height:42px;
+        border-radius:10px;
+        background:#eef5ff;
+        color:var(--azul);
+        flex-shrink:0;
+    }
+
+    .menu-toggle i{
+        font-size:23px;
     }
 
     .header h1{
-        font-size:18px;
+        font-size:21px;
     }
 
-    .user{
+    .header-right{
         display:none;
     }
 
     .sidebar{
-        top:65px;
+        top:120px;
+        left:0;
+        bottom:0;
+        width:270px;
+        max-width:85vw;
+        padding:20px 13px;
+        transform:translateX(-105%);
+        transition:transform .28s ease;
+        box-shadow:5px 0 25px rgba(0,0,0,.10);
+        z-index:1200;
+    }
+
+    .sidebar.menu-visible{
+        transform:translateX(0);
+    }
+
+    .menu-item{
+        justify-content:flex-start;
+        padding:15px;
+        font-size:14px;
+    }
+
+    .menu-item span{
+        display:block;
+    }
+
+    .menu-item i{
+        width:23px;
+        font-size:18px;
+    }
+
+    .menu-overlay{
+        position:fixed;
+        top:120px;
+        left:0;
+        right:0;
+        bottom:0;
+        background:rgba(15,23,42,.45);
+        z-index:1150;
+        display:block;
+        opacity:0;
+        visibility:hidden;
+        transition:.25s;
+    }
+
+    .menu-overlay.active{
+        opacity:1;
+        visibility:visible;
     }
 
     .content{
         position:relative;
-        top:65px;
-        left:82px;
+        top:120px;
+        left:0;
         right:auto;
         bottom:auto;
-        width:calc(100% - 82px);
-        padding:15px;
+        width:100%;
+        padding:18px 14px 30px;
+        overflow:visible;
+    }
+
+    .title-box{
+        gap:13px;
+        margin-bottom:20px;
     }
 
     .title-box h2{
@@ -414,27 +498,124 @@ body{
     }
 
     .title-icon{
-        width:50px;
-        height:50px;
+        width:48px;
+        height:48px;
+        gap:5px;
+        flex-shrink:0;
+    }
+
+    .title-icon span{
+        border-width:4px;
     }
 
     .panel{
-        padding:18px;
+        padding:16px;
+        border-radius:18px;
     }
 
     .panel-head{
         align-items:flex-start;
-        gap:12px;
+        gap:14px;
         flex-direction:column;
+        margin-bottom:22px;
+    }
+
+    .panel-head h3{
+        font-size:21px;
+    }
+
+    .filter{
+        width:100%;
+        height:48px;
+        min-width:0;
+        font-size:15px;
     }
 
     .stats{
+        grid-template-columns:1fr 1fr;
+        gap:12px;
+        margin-bottom:22px;
+    }
+
+    .stat-card{
+        padding:16px 12px;
+        min-height:115px;
+        border-radius:14px;
+    }
+
+    .stat-card h4{
+        font-size:13px;
+        margin-bottom:14px;
+    }
+
+    .stat-card b{
+        font-size:24px;
+        overflow-wrap:anywhere;
+    }
+
+    .bottom-grid{
         grid-template-columns:1fr;
+        gap:16px;
+    }
+
+    .chart-card{
+        padding:18px 14px;
+        min-height:auto;
+        border-radius:16px;
+    }
+
+    .chart-card h3{
+        font-size:19px;
+        margin-bottom:22px;
     }
 
     .category-wrap{
         flex-direction:column;
-        align-items:flex-start;
+        align-items:center;
+        gap:25px;
+    }
+
+    .donut{
+        width:165px;
+        height:165px;
+    }
+
+    .donut::after{
+        inset:40px;
+    }
+
+    .legend{
+        width:100%;
+    }
+
+    .legend-row{
+        font-size:14px;
+    }
+
+    .payment-list{
+        gap:24px;
+    }
+
+    .payment-top{
+        font-size:15px;
+    }
+
+    .empty{
+        font-size:14px;
+    }
+}
+
+@media(max-width:380px){
+    .stats{
+        grid-template-columns:1fr;
+    }
+
+    .title-box h2{
+        font-size:22px;
+    }
+
+    .stat-card b{
+        font-size:27px;
     }
 }
 </style>
@@ -444,65 +625,78 @@ body{
 
 <header class="header">
     <div class="header-left">
-        <i class="fa-solid fa-bars"></i>
+        <button class="menu-toggle" id="menuToggle"
+                onclick="toggleMenu()"
+                aria-label="Abrir menú"
+                aria-expanded="false">
+            <i class="fa-solid fa-bars" id="menuIcon"></i>
+        </button>
         <h1>Dashboard</h1>
     </div>
 
-    <div class="header-right">
-    </div>
+    <div class="header-right"></div>
 </header>
 
-<aside class="sidebar">
-    <div class="menu-item" onclick="location.href='nueva_venta.html'">
+<aside class="sidebar" id="sidebar">
+
+    <div class="menu-item" onclick="irPagina('nueva_venta.html')">
         <i class="fa-solid fa-cart-shopping"></i>
         <span>Nueva venta</span>
     </div>
 
-    <div class="menu-item active" onclick="location.href='dashboard.html'">
+    <div class="menu-item active" onclick="irPagina('dashboard.html')">
         <i class="fa-solid fa-chart-line"></i>
         <span>Dashboard</span>
     </div>
 
-    <div class="menu-item" onclick="location.href='productos.html'">
+    <div class="menu-item" onclick="irPagina('productos.html')">
         <i class="fa-solid fa-box"></i>
         <span>Productos</span>
     </div>
 
-    <div class="menu-item" onclick="location.href='inventario.html'">
+    <div class="menu-item" onclick="irPagina('inventario.html')">
         <i class="fa-solid fa-warehouse"></i>
         <span>Inventario</span>
     </div>
 
-    <div class="menu-item" onclick="location.href='clientes.html'">
+    <div class="menu-item" onclick="irPagina('clientes.html')">
         <i class="fa-solid fa-users"></i>
         <span>Clientes</span>
     </div>
 
-    <div class="menu-item" onclick="location.href='ventas.html'">
+    <div class="menu-item" onclick="irPagina('ventas.html')">
         <i class="fa-solid fa-receipt"></i>
         <span>Ventas</span>
     </div>
 
-    <div class="menu-item" onclick="location.href='cotizaciones.html'">
+    <div class="menu-item" onclick="irPagina('cotizaciones.html')">
         <i class="fa-solid fa-file-lines"></i>
         <span>Cotizaciones</span>
     </div>
 
-    <div class="menu-item" onclick="location.href='reportes.html'">
+    <div class="menu-item" onclick="irPagina('reportes.html')">
         <i class="fa-solid fa-chart-pie"></i>
         <span>Reportes</span>
     </div>
 
-    <div class="menu-item" onclick="location.href='gastos.html'">
+    <div class="menu-item" onclick="irPagina('gastos.html')">
         <i class="fa-solid fa-money-bill-wave"></i>
         <span>Gastos</span>
     </div>
 
-    <div class="menu-item config-separator" onclick="location.href='configuracion.html'">
+    <div class="menu-item" onclick="irPagina('compras.html')">
+        <i class="fa-solid fa-cart-plus"></i>
+        <span>Compras</span>
+    </div>
+
+    <div class="menu-item config-separator" onclick="irPagina('configuracion.html')">
         <i class="fa-solid fa-gear"></i>
         <span>Configuración</span>
     </div>
+
 </aside>
+
+<div class="menu-overlay" id="menuOverlay" onclick="toggleMenu(false)"></div>
 
 <main class="content">
 
@@ -581,7 +775,46 @@ body{
 
 <script src="supabase-config.js"></script>
 <script src="supabase-sync.js"></script>
+
 <script>
+/* MENU MOVIL */
+
+function toggleMenu(forzarEstado){
+    const sidebar = document.getElementById("sidebar");
+    const overlay = document.getElementById("menuOverlay");
+    const icono = document.getElementById("menuIcon");
+    const boton = document.getElementById("menuToggle");
+
+    const abierto = sidebar.classList.contains("menu-visible");
+
+    const mostrar = typeof forzarEstado === "boolean"
+        ? forzarEstado
+        : !abierto;
+
+    sidebar.classList.toggle("menu-visible",mostrar);
+    overlay.classList.toggle("active",mostrar);
+
+    icono.className = mostrar
+        ? "fa-solid fa-xmark"
+        : "fa-solid fa-bars";
+
+    boton.setAttribute("aria-expanded",String(mostrar));
+    boton.setAttribute("aria-label",mostrar ? "Cerrar menú" : "Abrir menú");
+}
+
+function irPagina(pagina){
+    toggleMenu(false);
+    window.location.href = pagina;
+}
+
+window.addEventListener("resize",()=>{
+    if(window.innerWidth > 700){
+        toggleMenu(false);
+    }
+});
+
+/* DASHBOARD */
+
 const colores = ["#4338ca","#22c55e","#f59e0b","#ef4444","#0ea5e9","#a855f7","#14b8a6","#f97316"];
 
 function formato(valor){
