@@ -136,6 +136,7 @@ body{background:var(--fondo);color:var(--texto);overflow:hidden}
  width:100%;height:58px;border:0;background:var(--azul);color:#fff;
  border-radius:10px;font-size:19px;font-weight:bold;cursor:pointer;margin-top:8px
 }
+.pay:disabled{opacity:.6;cursor:not-allowed}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
 .actions button{
  height:52px;border:1px solid var(--linea);background:#fff;
@@ -180,7 +181,7 @@ body{background:var(--fondo);color:var(--texto);overflow:hidden}
 }
 #fondoMenu{
  position:fixed;inset:75px 0 0;background:#0008;z-index:1990;
- opacity:0;visibility:hidden
+ opacity:0;visibility:hidden;transition:.2s
 }
 #fondoMenu.activo{opacity:1;visibility:visible}
 .sidebar.menu-abierto{transform:translateX(0)}
@@ -233,6 +234,7 @@ body{background:var(--fondo);color:var(--texto);overflow:hidden}
  }
  .sale-detail.abierto{transform:translateX(0)}
  .sidebar{transform:translateX(-105%)}
+ .sidebar.menu-abierto{transform:translateX(0)}
 }
 @media(max-width:700px){
  body{background:#fff;overflow:hidden}
@@ -253,6 +255,7 @@ body{background:var(--fondo);color:var(--texto);overflow:hidden}
   width:100%;height:auto;transform:none;transition:none;
   border:0;box-shadow:none;background:#fff
  }
+ .sale-detail.abierto{transform:none}
  .sale-detail h2{
   min-height:75px;padding:20px 18px;font-size:24px;
   border-bottom:1px solid #e5e7eb
@@ -422,7 +425,6 @@ body{background:var(--fondo);color:var(--texto);overflow:hidden}
  </div>
 </aside>
 
-<!-- MODAL CANTIDAD -->
 <div class="modal" id="modalCantidad">
  <div class="modal-box">
   <h2>Agregar producto</h2>
@@ -438,7 +440,6 @@ body{background:var(--fondo);color:var(--texto);overflow:hidden}
  </div>
 </div>
 
-<!-- MODAL PAGO -->
 <div class="modal" id="modalPago">
  <div class="modal-box">
   <h2>Cobrar Venta</h2>
@@ -476,7 +477,6 @@ body{background:var(--fondo);color:var(--texto);overflow:hidden}
  </div>
 </div>
 
-<!-- MODAL ESCÁNER -->
 <div class="modal" id="modalScanner">
  <div class="modal-box">
   <h2 id="tituloScanner">Escanear código</h2>
@@ -1070,32 +1070,46 @@ function guardarStock(){
 /* CONFIGURACIÓN DEL PAPEL */
 function obtenerAnchoTicket(){
 
- /*
-  Puedes guardar en localStorage:
-  anchoTicketPOS = "58" o "80"
+ const directo=localStorage.getItem("anchoTicketPOS");
 
-  También se intenta leer configImpresora.
- */
- const anchoGuardado=localStorage.getItem("anchoTicketPOS");
-
- if(anchoGuardado==="58"||anchoGuardado==="80"){
-  return anchoGuardado;
+ if(directo==="58"||directo==="80"){
+  return directo;
  }
 
- const config=leerObjetoLS("configImpresora");
+ let config={};
+
+ try{
+  const guardado=localStorage.getItem("configImpresora");
+
+  if(guardado){
+   const parseado=JSON.parse(guardado);
+
+   if(Array.isArray(parseado)){
+    config=parseado[0]||{};
+   }else if(typeof parseado==="object"&&parseado!==null){
+    config=parseado;
+   }else{
+    config={ancho:parseado};
+   }
+  }
+ }catch(error){
+  config={ancho:localStorage.getItem("configImpresora")||""};
+ }
 
  const posibles=[
   config.ancho,
   config.anchoPapel,
-  config.tamano,
+  config.anchoTicket,
   config.papel,
+  config.tamano,
+  config.tamaño,
   config.width
  ];
 
- const valor=posibles.find(x=>x!==undefined&&x!==null);
+ for(const valor of posibles){
+  if(valor===undefined||valor===null)continue;
 
- if(valor){
-  const texto=String(valor).toLowerCase();
+  const texto=String(valor).toLowerCase().replace(/\s/g,"");
 
   if(texto.includes("58"))return "58";
   if(texto.includes("80"))return "80";
@@ -1181,30 +1195,30 @@ function imprimirTicket(venta){
   font-weight:bold;
   text-transform:uppercase;
   margin-bottom:5px;
-  overflow-wrap:anywhere
+  overflow-wrap:anywhere;
  }
 
  .info{
   font-size:11px;
   line-height:1.5;
-  overflow-wrap:anywhere
+  overflow-wrap:anywhere;
  }
 
  .linea{
   border-top:1px dashed #000;
-  margin:9px 0
+  margin:9px 0;
  }
 
  .titulo{
   font-size:15px;
   font-weight:bold;
-  margin:8px 0
+  margin:8px 0;
  }
 
  .datos{
   font-size:11px;
   line-height:1.7;
-  overflow-wrap:anywhere
+  overflow-wrap:anywhere;
  }
 
  .producto{margin:9px 0}
@@ -1215,7 +1229,7 @@ function imprimirTicket(venta){
   justify-content:space-between;
   gap:5px;
   margin-top:3px;
-  font-size:11px
+  font-size:11px;
  }
 
  .fila{
@@ -1223,31 +1237,31 @@ function imprimirTicket(venta){
   justify-content:space-between;
   gap:8px;
   margin:6px 0;
-  font-size:12px
+  font-size:12px;
  }
 
  .gran-total{
   font-size:19px;
   font-weight:bold;
-  margin-top:9px
+  margin-top:9px;
  }
 
  .pie{
   text-align:center;
   font-size:11px;
   line-height:1.6;
-  margin-top:15px
+  margin-top:15px;
  }
 
  @media print{
   html,body{
    width:${ancho}mm;
    margin:0;
-   padding:0
+   padding:0;
   }
   body{
    -webkit-print-color-adjust:exact;
-   print-color-adjust:exact
+   print-color-adjust:exact;
   }
  }
  </style>
@@ -1292,7 +1306,12 @@ function imprimirTicket(venta){
     <span>Descuento:</span>
     <b>${dinero(venta.descuento)}</b>
    </div>
-  `:""}
+  `:`
+   <div class="fila">
+    <span>Descuento:</span>
+    <b>${dinero(0)}</b>
+   </div>
+  `}
 
   <div class="fila gran-total">
    <span>TOTAL:</span>
@@ -1328,11 +1347,6 @@ function imprimirTicket(venta){
  </html>
  `;
 
- /*
-  IMPORTANTE:
-  La ventana se abre directamente desde el botón de confirmar
-  para evitar que el navegador bloquee las ventanas emergentes.
- */
  let ventana=null;
 
  try{
@@ -1351,40 +1365,24 @@ function imprimirTicket(venta){
  }
 
  try{
-
   ventana.document.open();
   ventana.document.write(contenido);
   ventana.document.close();
 
   /*
-   Se utiliza una sola impresión.
-   No se combina onload con otro temporizador para evitar
-   que el ticket se imprima dos veces.
-  */
-  ventana.onload=()=>{
-   if(ventana.closed)return;
-
-   ventana.focus();
-
-   setTimeout(()=>{
-    if(!ventana.closed){
-     ventana.print();
-    }
-   },300);
-  };
-
-  /*
-   Respaldo por si el evento load ocurrió antes de asignarlo.
-   Solo imprime si el documento ya está completo.
-  */
-  if(ventana.document.readyState==="complete"){
-   setTimeout(()=>{
+   * Una sola llamada a imprimir.
+   * No se usa onload junto con otro temporizador.
+   */
+  setTimeout(()=>{
+   try{
     if(!ventana.closed){
      ventana.focus();
      ventana.print();
     }
-   },300);
-  }
+   }catch(error){
+    console.error("Error al abrir el diálogo de impresión:",error);
+   }
+  },500);
 
   return true;
 
@@ -1537,10 +1535,16 @@ async function confirmarPago(){
 
   localStorage.setItem("ventasPOS",JSON.stringify(ventas));
 
-  /* Cerrar modal */
+  /*
+   * IMPORTANTE:
+   * Abrimos la ventana antes de cualquier await.
+   * Así el navegador tiene más posibilidades de permitir
+   * la ventana emergente como parte del clic de Confirmar.
+   */
+  const impresionIniciada=imprimirTicket(venta);
+
   cerrarModalPago();
 
-  /* Vaciar carrito */
   carrito=[];
   seleccionado=-1;
 
@@ -1549,15 +1553,11 @@ async function confirmarPago(){
   pintarCarrito();
   cargarProductos();
 
-  /*
-   IMPORTANTE:
-   La ventana de impresión se abre inmediatamente después
-   de guardar la venta, antes de mostrar cualquier alerta.
-  */
-  imprimirTicket(venta);
-
   await alerta(
-   "La venta se registró correctamente. Folio: "+venta.folio,
+   "La venta se registró correctamente. Folio: "+venta.folio+
+   (impresionIniciada
+    ?"\nSe abrió la ventana de impresión. Selecciona tu impresora para imprimir el comprobante."
+    :"\nNo se pudo abrir la impresión. Puedes consultar la venta en el historial."),
    "success",
    "¡Venta registrada!"
   );
