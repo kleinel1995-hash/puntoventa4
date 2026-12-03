@@ -1,9 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Reporte</title>
+<title>Reportes</title>
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
@@ -30,14 +31,39 @@ body{background:var(--fondo);color:var(--texto);overflow:hidden}
 .header-left{display:flex;align-items:center;gap:18px}
 .header-left i{font-size:25px}
 .header h1{font-size:26px}
-.header-right{display:flex;align-items:center;gap:14px}
-.user{display:flex;align-items:center;gap:12px}
-.user img{width:45px;height:45px;border-radius:50%}
-.user small{color:var(--gris)}
+
+.menu-toggle{
+    display:none;
+    border:none;
+    background:none;
+    color:#0f172a;
+    font-size:24px;
+    cursor:pointer;
+    width:42px;
+    height:42px;
+    border-radius:10px;
+}
+
+.menu-toggle:hover{background:#eef5ff}
 
 .sidebar{
     position:fixed;top:75px;left:0;bottom:0;width:230px;background:white;
-    border-right:1px solid var(--linea);padding:22px 12px;z-index:900;
+    border-right:1px solid var(--linea);padding:22px 12px;z-index:1100;
+    overflow-y:auto;
+}
+
+.menu-close{
+    display:none;
+    border:none;
+    background:#f1f5f9;
+    color:#334155;
+    width:38px;
+    height:38px;
+    border-radius:10px;
+    font-size:19px;
+    cursor:pointer;
+    margin-left:auto;
+    margin-bottom:15px;
 }
 
 .menu-item{
@@ -50,6 +76,16 @@ body{background:var(--fondo);color:var(--texto);overflow:hidden}
 .menu-item i{font-size:18px;width:22px}
 .menu-item.active{background:var(--azul);color:white;box-shadow:0 8px 16px rgba(11,124,255,.22)}
 .config-separator{margin-top:35px;border-top:1px solid var(--linea);padding-top:15px}
+
+.menu-overlay{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(15,23,42,.50);
+    z-index:1050;
+}
+
+.menu-overlay.active{display:block}
 
 .content{
     position:fixed;top:75px;left:230px;right:0;bottom:0;
@@ -148,6 +184,7 @@ h2{font-size:34px;color:#111827}
 .detalle-head,.detalle-row{
     display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr;
     gap:15px;padding:16px 18px;align-items:center;
+    min-width:750px;
 }
 
 .detalle-head{background:#f8fafc;font-weight:bold}
@@ -170,15 +207,87 @@ h2{font-size:34px;color:#111827}
     .chart-card{min-width:850px}
 }
 
-@media(max-width:650px){
-    .header{height:65px;padding:0 12px}
+@media(max-width:700px){
+    .header{
+        height:65px;
+        padding:0 12px;
+        justify-content:flex-start;
+    }
+
+    .header-left{gap:12px}
     .header h1{font-size:20px}
-    .user{display:none}
-    .sidebar{top:65px}
-    .content{top:65px;padding:14px}
+
+    .menu-toggle{
+        display:flex;
+        align-items:center;
+        justify-content:center;
+    }
+
+    .sidebar{
+        top:0;
+        left:-280px;
+        bottom:0;
+        width:270px;
+        padding:18px 14px;
+        z-index:1200;
+        transition:left .3s ease;
+        box-shadow:5px 0 25px rgba(0,0,0,.12);
+    }
+
+    .sidebar.menu-visible{left:0}
+
+    .menu-close{
+        display:flex;
+        align-items:center;
+        justify-content:center;
+    }
+
+    .menu-item{
+        justify-content:flex-start;
+        padding:14px 15px;
+    }
+
+    .menu-item span{display:inline}
+
+    .content{
+        top:65px;
+        left:0;
+        padding:14px;
+    }
+
+    .card{
+        padding:20px;
+        overflow-x:auto;
+        border-radius:18px;
+    }
+
     h2{font-size:26px}
-    .card{padding:20px}
-    .top,.filters,.stats{min-width:900px}
+
+    .top{min-width:0}
+    .filters,.stats{min-width:0;grid-template-columns:1fr}
+    .filter-box{height:55px;padding:0 14px}
+    .filter-box select,.filter-box input{font-size:16px}
+
+    .stat{min-height:110px;padding:20px}
+    .stat h3{font-size:17px;margin-bottom:12px}
+    .stat b{font-size:30px}
+
+    .chart-card{
+        min-width:750px;
+        padding:20px;
+    }
+
+    .chart-wrap{height:280px}
+
+    .detalle{
+        overflow-x:auto;
+    }
+
+    .footer button{font-size:18px}
+}
+
+@media(min-width:701px){
+    .menu-overlay{display:none!important}
 }
 </style>
 </head>
@@ -187,22 +296,30 @@ h2{font-size:34px;color:#111827}
 
 <header class="header">
     <div class="header-left">
-        <i class="fa-solid fa-bars"></i>
+        <button class="menu-toggle" id="menuToggle" onclick="toggleMenu()" aria-label="Abrir menú">
+            <i class="fa-solid fa-bars" id="menuIcon"></i>
+        </button>
         <h1>Reportes</h1>
     </div>
 </header>
 
-<aside class="sidebar">
-    <div class="menu-item" onclick="location.href='nueva_venta.html'"><i class="fa-solid fa-cart-shopping"></i><span>Nueva venta</span></div>
-    <div class="menu-item" onclick="location.href='dashboard.html'"><i class="fa-solid fa-chart-line"></i><span>Dashboard</span></div>
-    <div class="menu-item" onclick="location.href='productos.html'"><i class="fa-solid fa-box"></i><span>Productos</span></div>
-    <div class="menu-item" onclick="location.href='inventario.html'"><i class="fa-solid fa-warehouse"></i><span>Inventario</span></div>
-    <div class="menu-item" onclick="location.href='clientes.html'"><i class="fa-solid fa-users"></i><span>Clientes</span></div>
-    <div class="menu-item" onclick="location.href='ventas.html'"><i class="fa-solid fa-receipt"></i><span>Ventas</span></div>
-    <div class="menu-item" onclick="location.href='cotizaciones.html'"><i class="fa-solid fa-file-lines"></i><span>Cotizaciones</span></div>
-    <div class="menu-item active" onclick="location.href='reportes.html'"><i class="fa-solid fa-chart-pie"></i><span>Reportes</span></div>
-    <div class="menu-item" onclick="location.href='gastos.html'"><i class="fa-solid fa-money-bill-wave"></i><span>Gastos</span></div>
-    <div class="menu-item config-separator" onclick="location.href='configuracion.html'"><i class="fa-solid fa-gear"></i><span>Configuración</span></div>
+<div class="menu-overlay" id="menuOverlay" onclick="toggleMenu(false)"></div>
+
+<aside class="sidebar" id="sidebar">
+    <button class="menu-close" onclick="toggleMenu(false)" aria-label="Cerrar menú">
+        <i class="fa-solid fa-xmark"></i>
+    </button>
+
+    <div class="menu-item" onclick="irPagina('nueva_venta.html')"><i class="fa-solid fa-cart-shopping"></i><span>Nueva venta</span></div>
+    <div class="menu-item" onclick="irPagina('dashboard.html')"><i class="fa-solid fa-chart-line"></i><span>Dashboard</span></div>
+    <div class="menu-item" onclick="irPagina('productos.html')"><i class="fa-solid fa-box"></i><span>Productos</span></div>
+    <div class="menu-item" onclick="irPagina('inventario.html')"><i class="fa-solid fa-warehouse"></i><span>Inventario</span></div>
+    <div class="menu-item" onclick="irPagina('clientes.html')"><i class="fa-solid fa-users"></i><span>Clientes</span></div>
+    <div class="menu-item" onclick="irPagina('ventas.html')"><i class="fa-solid fa-receipt"></i><span>Ventas</span></div>
+    <div class="menu-item" onclick="irPagina('cotizaciones.html')"><i class="fa-solid fa-file-lines"></i><span>Cotizaciones</span></div>
+    <div class="menu-item active" onclick="irPagina('reportes.html')"><i class="fa-solid fa-chart-pie"></i><span>Reportes</span></div>
+    <div class="menu-item" onclick="irPagina('gastos.html')"><i class="fa-solid fa-money-bill-wave"></i><span>Gastos</span></div>
+    <div class="menu-item config-separator" onclick="irPagina('configuracion.html')"><i class="fa-solid fa-gear"></i><span>Configuración</span></div>
 </aside>
 
 <main class="content">
@@ -281,7 +398,32 @@ h2{font-size:34px;color:#111827}
 
 <script src="supabase-config.js"></script>
 <script src="supabase-sync.js"></script>
+
 <script>
+function toggleMenu(forzarEstado){
+    const sidebar = document.getElementById("sidebar");
+    const overlay = document.getElementById("menuOverlay");
+    const icon = document.getElementById("menuIcon");
+
+    const abrir = typeof forzarEstado === "boolean"
+        ? forzarEstado
+        : !sidebar.classList.contains("menu-visible");
+
+    sidebar.classList.toggle("menu-visible",abrir);
+    overlay.classList.toggle("active",abrir);
+
+    if(icon){
+        icon.className = abrir
+            ? "fa-solid fa-xmark"
+            : "fa-solid fa-bars";
+    }
+}
+
+function irPagina(pagina){
+    toggleMenu(false);
+    window.location.href = pagina;
+}
+
 function formato(valor){
     return "$" + Number(valor || 0).toLocaleString("es-DO");
 }
@@ -418,6 +560,16 @@ function cargarGrafico(datos){
     });
 }
 
+function escaparHTML(valor){
+    return String(valor ?? "").replace(/[&<>"']/g,caracter=>({
+        "&":"&amp;",
+        "<":"&lt;",
+        ">":"&gt;",
+        '"':"&quot;",
+        "'":"&#39;"
+    })[caracter]);
+}
+
 function cargarDetalle(ventas){
     const contenedor = document.getElementById("detalleVentas");
     contenedor.innerHTML = "";
@@ -436,9 +588,9 @@ function cargarDetalle(ventas){
 
         contenedor.innerHTML += `
             <div class="detalle-row">
-                <div>${venta.folio || "#000000"}</div>
-                <div>${venta.fecha || ""} ${venta.hora || ""}</div>
-                <div>${venta.pago || "Efectivo"}</div>
+                <div>${escaparHTML(venta.folio || "#000000")}</div>
+                <div>${escaparHTML((venta.fecha || "") + " " + (venta.hora || ""))}</div>
+                <div>${escaparHTML(venta.pago || "Efectivo")}</div>
                 <div>${formato(venta.total)}</div>
                 <div>${formato(ganancia)}</div>
             </div>
