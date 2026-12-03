@@ -98,11 +98,13 @@ body{background:var(--fondo);color:var(--texto);overflow:hidden}
 #lectorFisico:focus{box-shadow:0 0 0 4px #0b7cff22}
 .scan-instruccion{text-align:center;color:#64748b;font-size:14px;line-height:1.5;margin:12px 0}
 .scan-estado{text-align:center;font-size:13px;color:#64748b;margin-top:10px;line-height:1.5}
-.solo-pc,.solo-movil{display:none}
+.solo-pc{display:block}
+.solo-movil{display:none}
 .scan-exito{color:#16a34a!important;font-weight:bold}
 .scan-error{color:#dc2626!important;font-weight:bold}
 .scan-ayuda{font-size:12px;color:#64748b;text-align:center;margin-top:8px}
 #codigoManualMovil{width:100%;height:48px;border:1px solid #dbe2ea;border-radius:10px;padding:0 12px;font-size:17px;margin-top:12px}
+
 @media(max-width:1100px){
 .content{right:0}
 .sale-detail{width:min(460px,90vw);transform:translateX(105%);transition:transform .3s;box-shadow:-5px 0 25px #0002}
@@ -200,6 +202,7 @@ body.modo-productos .stock{font-size:13px}
 </head>
 
 <body>
+
 <header class="header">
  <div class="header-left">
   <i class="fa-solid fa-bars" onclick="alternarMenu()"></i>
@@ -287,7 +290,7 @@ body.modo-productos .stock{font-size:13px}
   <div class="alerta" id="alertaPago">El monto recibido es menor al total</div>
   <div class="modal-actions">
    <button class="btn-cancelar" onclick="cerrarModalPago()">Cancelar</button>
-   <button class="btn-cobrar" onclick="confirmarPago()">Confirmar</button>
+   <button class="btn-cobrar" id="btnConfirmarPago" onclick="confirmarPago()">Confirmar</button>
   </div>
  </div>
 </div>
@@ -339,6 +342,7 @@ let ultimoCodigoEscaneado="";
 let ultimoMomentoEscaneo=0;
 let ultimoCodigoCamara="";
 let repeticionesCodigo=0;
+let procesandoVenta=false;
 
 const $=id=>document.getElementById(id);
 
@@ -358,6 +362,10 @@ function alerta(mensaje,tipo="info",titulo=""){
 }
 
 function confirmarAlerta(titulo,texto,confirmar="Sí, continuar",color="#0b7cff"){
+ if(!window.Swal){
+  return Promise.resolve({isConfirmed:window.confirm(titulo+"\n"+texto)});
+ }
+
  return Swal.fire({
   title:titulo,
   text:texto,
@@ -432,31 +440,37 @@ async function cerrarSesionMenu(){
   </div>
  `).join("");
 
- const resultado=await Swal.fire({
-  title:"Resumen de ventas",
-  icon:"info",
-  width:500,
-  html:`
-   <div style="text-align:left">
-    <div style="background:#eff6ff;padding:18px;border-radius:14px;margin-bottom:18px;text-align:center">
-     <div style="color:#64748b;font-size:14px">Total vendido</div>
-     <div style="color:#0b7cff;font-size:30px;font-weight:bold;margin:8px 0">${dinero(totalVendido)}</div>
-     <div style="font-size:14px;color:#334155">${cantidadVentas} ventas registradas</div>
+ let resultado;
+
+ if(window.Swal){
+  resultado=await Swal.fire({
+   title:"Resumen de ventas",
+   icon:"info",
+   width:500,
+   html:`
+    <div style="text-align:left">
+     <div style="background:#eff6ff;padding:18px;border-radius:14px;margin-bottom:18px;text-align:center">
+      <div style="color:#64748b;font-size:14px">Total vendido</div>
+      <div style="color:#0b7cff;font-size:30px;font-weight:bold;margin:8px 0">${dinero(totalVendido)}</div>
+      <div style="font-size:14px;color:#334155">${cantidadVentas} ventas registradas</div>
+     </div>
+     <h3 style="font-size:16px;margin-bottom:8px">Últimas ventas realizadas</h3>
+     <div style="max-height:230px;overflow-y:auto;border:1px solid #e5e7eb;border-radius:10px">
+      ${detalle||'<div style="padding:25px;text-align:center;color:#64748b">No se han realizado ventas.</div>'}
+     </div>
+     <p style="color:#64748b;font-size:12px;margin-top:15px;text-align:center">Al continuar, cerrarás tu sesión y regresarás al inicio.</p>
     </div>
-    <h3 style="font-size:16px;margin-bottom:8px">Últimas ventas realizadas</h3>
-    <div style="max-height:230px;overflow-y:auto;border:1px solid #e5e7eb;border-radius:10px">
-     ${detalle||'<div style="padding:25px;text-align:center;color:#64748b">No se han realizado ventas.</div>'}
-    </div>
-    <p style="color:#64748b;font-size:12px;margin-top:15px;text-align:center">Al continuar, cerrarás tu sesión y regresarás al inicio.</p>
-   </div>
-  `,
-  showCancelButton:true,
-  confirmButtonText:"Cerrar sesión",
-  cancelButtonText:"Seguir trabajando",
-  confirmButtonColor:"#0b7cff",
-  cancelButtonColor:"#64748b",
-  reverseButtons:true
- });
+   `,
+   showCancelButton:true,
+   confirmButtonText:"Cerrar sesión",
+   cancelButtonText:"Seguir trabajando",
+   confirmButtonColor:"#0b7cff",
+   cancelButtonColor:"#64748b",
+   reverseButtons:true
+  });
+ }else{
+  resultado={isConfirmed:window.confirm("Total vendido: "+dinero(totalVendido)+"\nVentas: "+cantidadVentas+"\n\n¿Cerrar sesión?")};
+ }
 
  if(!resultado.isConfirmed)return;
 
@@ -553,7 +567,6 @@ function guardarCarrito(){
 function recuperarCarrito(){
 
  try{
-
   const datos=JSON.parse(localStorage.getItem(CLAVE_CARRITO)||"null");
   const lista=Array.isArray(datos)?datos:datos?.carrito;
 
@@ -564,7 +577,6 @@ function recuperarCarrito(){
   }
 
   carrito=lista.filter(p=>p&&p.nombre).map(p=>{
-
    const original=Number(p.precioOriginal??p.precio??0);
    const mayor=Number(p.precioMayorista??p.mayorista??0);
    const activa=!!p.mayoristaActivo;
@@ -814,13 +826,7 @@ async function limpiar(confirmar=true){
  pintarCarrito();
 
  if(confirmar){
-  Swal.fire({
-   icon:"success",
-   title:"Carrito vacío",
-   text:"Se eliminaron los productos de la venta.",
-   timer:1500,
-   showConfirmButton:false
-  });
+  alerta("Se eliminaron los productos de la venta.","success","Carrito vacío");
  }
 }
 
@@ -852,6 +858,269 @@ function guardarStock(){
 
  localStorage.setItem("inventarioPOS",JSON.stringify(inv));
  localStorage.setItem("productosPOS",JSON.stringify(cat));
+}
+
+/* CONFIGURACIÓN DE IMPRESORA */
+function obtenerAnchoTicket(){
+ return localStorage.getItem("anchoTicketPOS")==="58"?"58mm":"80mm";
+}
+
+/* IMPRESIÓN DE TICKET */
+function imprimirTicket(venta){
+
+ let negocio={};
+
+ try{
+  negocio=JSON.parse(localStorage.getItem("configNegocio")||"{}")||{};
+ }catch(e){}
+
+ const ancho=obtenerAnchoTicket();
+
+ const nombreNegocio=negocio.nombre||negocio.nombreNegocio||"MI NEGOCIO";
+ const direccion=negocio.direccion||"";
+ const telefono=negocio.telefono||"";
+
+ const productosHTML=(venta.productos||[]).map(p=>`
+  <div class="producto">
+   <div class="nombre">${escapar(p.nombre)}</div>
+   <div class="detalle">
+    <span>${Number(p.cantidad)} x ${dinero(p.precio)}</span>
+    <b>${dinero(Number(p.cantidad)*Number(p.precio))}</b>
+   </div>
+  </div>
+ `).join("");
+
+ const contenido=`
+ <!DOCTYPE html>
+ <html lang="es">
+ <head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>Ticket ${escapar(venta.folio)}</title>
+
+ <style>
+ *{
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
+  font-family:Arial,sans-serif;
+ }
+
+ @page{
+  size:${ancho} auto;
+  margin:3mm;
+ }
+
+ html,body{
+  width:100%;
+  margin:0;
+  padding:0;
+  color:#000;
+ }
+
+ body{
+  max-width:${ancho};
+  margin:0 auto;
+  padding:3px;
+  font-size:12px;
+ }
+
+ .ticket{width:100%}
+ .centro{text-align:center}
+
+ .negocio{
+  font-size:19px;
+  font-weight:bold;
+  text-transform:uppercase;
+  margin-bottom:5px;
+  overflow-wrap:anywhere;
+ }
+
+ .info{
+  font-size:11px;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+ }
+
+ .linea{
+  border-top:1px dashed #000;
+  margin:9px 0;
+ }
+
+ .titulo{
+  font-size:15px;
+  font-weight:bold;
+  margin:8px 0;
+ }
+
+ .datos{
+  font-size:11px;
+  line-height:1.7;
+  overflow-wrap:anywhere;
+ }
+
+ .producto{margin:9px 0}
+
+ .nombre{
+  font-weight:bold;
+  overflow-wrap:anywhere;
+ }
+
+ .detalle{
+  display:flex;
+  justify-content:space-between;
+  gap:5px;
+  margin-top:3px;
+  font-size:11px;
+ }
+
+ .fila{
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  margin:6px 0;
+  font-size:12px;
+ }
+
+ .gran-total{
+  font-size:19px;
+  font-weight:bold;
+  margin-top:9px;
+ }
+
+ .pie{
+  text-align:center;
+  font-size:11px;
+  line-height:1.6;
+  margin-top:15px;
+ }
+
+ @media print{
+  body{
+   -webkit-print-color-adjust:exact;
+   print-color-adjust:exact;
+  }
+ }
+ </style>
+ </head>
+
+ <body>
+ <div class="ticket">
+
+  <div class="centro">
+   <div class="negocio">${escapar(nombreNegocio)}</div>
+   ${direccion?`<div class="info">${escapar(direccion)}</div>`:""}
+   ${telefono?`<div class="info">Tel: ${escapar(telefono)}</div>`:""}
+   <div class="titulo">COMPROBANTE DE VENTA</div>
+  </div>
+
+  <div class="linea"></div>
+
+  <div class="datos">
+   <div><b>Factura:</b> ${escapar(venta.folio)}</div>
+   <div><b>Fecha:</b> ${escapar(venta.fecha)}</div>
+   <div><b>Hora:</b> ${escapar(venta.hora)}</div>
+   <div><b>Cliente:</b> ${escapar(venta.cliente)}</div>
+  </div>
+
+  <div class="linea"></div>
+
+  <b>PRODUCTOS</b>
+
+  ${productosHTML}
+
+  <div class="linea"></div>
+
+  <div class="fila">
+   <span>Subtotal:</span>
+   <b>${dinero(venta.subtotal)}</b>
+  </div>
+
+  <div class="fila gran-total">
+   <span>TOTAL:</span>
+   <span>${dinero(venta.total)}</span>
+  </div>
+
+  <div class="linea"></div>
+
+  <div class="fila">
+   <span>Forma de pago:</span>
+   <b>${escapar(venta.pago)}</b>
+  </div>
+
+  <div class="fila">
+   <span>Recibido:</span>
+   <b>${dinero(venta.pagado)}</b>
+  </div>
+
+  <div class="fila">
+   <span>Devuelta:</span>
+   <b>${dinero(venta.devuelta)}</b>
+  </div>
+
+  <div class="linea"></div>
+
+  <div class="pie">
+   ¡Gracias por su compra!<br>
+   Conserve este comprobante.
+  </div>
+
+ </div>
+ </body>
+ </html>
+ `;
+
+ let ventana=null;
+
+ try{
+  ventana=window.open("","_blank","width=420,height=700");
+ }catch(error){
+  console.error("No se pudo abrir la ventana de impresión:",error);
+ }
+
+ if(ventana){
+
+  try{
+   ventana.document.open();
+   ventana.document.write(contenido);
+   ventana.document.close();
+
+   // Esperar a que el recibo esté listo antes de imprimir.
+   ventana.onload=function(){
+    setTimeout(()=>{
+     try{
+      ventana.focus();
+      ventana.print();
+     }catch(error){
+      console.error("Error de impresión:",error);
+     }
+    },500);
+   };
+
+   // Respaldo si el evento load ya ocurrió.
+   setTimeout(()=>{
+    try{
+     if(!ventana.closed&&!ventana.document.body.innerHTML){
+      ventana.document.open();
+      ventana.document.write(contenido);
+      ventana.document.close();
+     }
+    }catch(e){}
+   },700);
+
+  }catch(error){
+   console.error("No se pudo preparar el ticket:",error);
+   alerta("No se pudo preparar el comprobante para imprimir.","error");
+  }
+
+ }else{
+
+  alerta(
+   "El navegador bloqueó la ventana de impresión. Permite las ventanas emergentes para esta página e intenta nuevamente.",
+   "warning",
+   "Impresión bloqueada"
+  );
+ }
 }
 
 /* PAGOS */
@@ -907,6 +1176,8 @@ $("montoPago").addEventListener("input",()=>{
 /* REGISTRAR VENTA */
 async function confirmarPago(){
 
+ if(procesandoVenta)return;
+
  if(!carrito.length){
   alerta("No hay productos en el carrito.","warning");
   return;
@@ -950,61 +1221,88 @@ async function confirmarPago(){
   }
  }
 
- /* Descontar existencias */
- carrito.forEach(p=>{
+ procesandoVenta=true;
+ $("btnConfirmarPago").disabled=true;
+ $("btnConfirmarPago").textContent="Procesando...";
 
-  const producto=productos.find(x=>identidad(x,p));
+ try{
 
-  if(producto){
-   producto.stock-=Number(p.cantidad);
-  }
- });
+  /* Descontar existencias */
+  carrito.forEach(p=>{
+   const producto=productos.find(x=>identidad(x,p));
 
- guardarStock();
+   if(producto){
+    producto.stock-=Number(p.cantidad);
+   }
+  });
 
- /* Guardar venta */
- const ventas=leerLS("ventasPOS");
+  guardarStock();
 
- const venta={
-  folio:"V-"+Date.now(),
-  fecha:new Date().toLocaleDateString("es-DO"),
-  hora:new Date().toLocaleTimeString("es-DO"),
-  cliente:"Consumidor final",
-  productos:carrito.map(x=>({...x})),
-  subtotal:subtotal(),
-  total:t,
-  pagado:recibido,
-  devuelta:recibido-t,
-  pago:metodo,
-  estado:"Completada"
- };
+  /* Crear copia de los productos antes de limpiar el carrito */
+  const productosVendidos=carrito.map(x=>({...x}));
 
- ventas.unshift(venta);
+  /* Guardar venta */
+  const ventas=leerLS("ventasPOS");
 
- localStorage.setItem("ventasPOS",JSON.stringify(ventas));
+  const venta={
+   folio:"V-"+Date.now(),
+   fecha:new Date().toLocaleDateString("es-DO"),
+   hora:new Date().toLocaleTimeString("es-DO"),
+   cliente:"Consumidor final",
+   productos:productosVendidos,
+   subtotal:subtotal(),
+   total:t,
+   pagado:recibido,
+   devuelta:recibido-t,
+   pago:metodo,
+   estado:"Completada"
+  };
 
- /* Limpiar carrito */
- cerrarModalPago();
+  ventas.unshift(venta);
 
- carrito=[];
- seleccionado=-1;
+  localStorage.setItem("ventasPOS",JSON.stringify(ventas));
 
- localStorage.removeItem(CLAVE_CARRITO);
+  /* Cerrar el modal de pago */
+  cerrarModalPago();
 
- pintarCarrito();
- cargarProductos();
+  /* LIMPIAR CARRITO */
+  carrito=[];
+  seleccionado=-1;
 
- await Swal.fire({
-  icon:"success",
-  title:"¡Venta registrada!",
-  html:`
-   <p>La venta se registró correctamente.</p>
-   <h2 style="color:#0b7cff;margin-top:12px">${dinero(t)}</h2>
-   <p>Folio: ${escapar(venta.folio)}</p>
-  `,
-  confirmButtonText:"Aceptar",
-  confirmButtonColor:"#0b7cff"
- });
+  localStorage.removeItem(CLAVE_CARRITO);
+
+  pintarCarrito();
+  cargarProductos();
+
+  /*
+   * IMPRIMIR TICKET.
+   * Se llama inmediatamente después de guardar la venta.
+   */
+  imprimirTicket(venta);
+
+  /* Confirmación de venta */
+  await alerta(
+   "La venta se registró correctamente. Folio: "+venta.folio,
+   "success",
+   "¡Venta registrada!"
+  );
+
+ }catch(error){
+
+  console.error("Error registrando venta:",error);
+
+  alerta(
+   "Ocurrió un error al registrar la venta: "+error.message,
+   "error"
+  );
+
+ }finally{
+
+  procesandoVenta=false;
+  $("btnConfirmarPago").disabled=false;
+  $("btnConfirmarPago").textContent="Confirmar";
+
+ }
 }
 
 /* COTIZACIONES */
@@ -1028,12 +1326,11 @@ async function guardarCotizacion(){
 
  localStorage.setItem("cotizacionesPOS",JSON.stringify(c));
 
- await Swal.fire({
-  icon:"success",
-  title:"Cotización guardada",
-  text:"La cotización se guardó correctamente.",
-  confirmButtonColor:"#0b7cff"
- });
+ await alerta(
+  "La cotización se guardó correctamente.",
+  "success",
+  "Cotización guardada"
+ );
 
  carrito=[];
  seleccionado=-1;
@@ -1373,6 +1670,11 @@ async function iniciarCamara(){
   scannerActivo=false;
 
   console.error("Error de cámara:",error);
+
+  if(scannerStream){
+   scannerStream.getTracks().forEach(track=>track.stop());
+   scannerStream=null;
+  }
 
   let mensaje="No se pudo abrir la cámara.";
 
