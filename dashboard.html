@@ -8,6 +8,9 @@
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
+<!-- BIBLIOTECA SWEETALERT2 -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
 <style>
 *{
     margin:0;
@@ -383,7 +386,8 @@ body{
     }
 }
 
-/* VISTA MOVIL: MENU IGUAL AL DE PRODUCTOS */
+/* VISTA MOVIL */
+
 @media(max-width:700px){
 
     body{
@@ -777,6 +781,58 @@ body{
 <script src="supabase-sync.js"></script>
 
 <script>
+/* =================================
+   CONFIGURACIÓN SWEETALERT2
+================================= */
+
+const alertaBase = Swal.mixin({
+    confirmButtonColor:"#5b35d5",
+    cancelButtonColor:"#64748b",
+    buttonsStyling:true,
+    customClass:{
+        popup:"swal-popup-personalizado"
+    }
+});
+
+function alertaExito(mensaje,titulo="¡Correcto!"){
+    return alertaBase.fire({
+        icon:"success",
+        title:titulo,
+        text:mensaje,
+        confirmButtonText:"Aceptar"
+    });
+}
+
+function alertaError(mensaje,titulo="¡Error!"){
+    return alertaBase.fire({
+        icon:"error",
+        title:titulo,
+        text:mensaje,
+        confirmButtonText:"Entendido"
+    });
+}
+
+function alertaInfo(mensaje,titulo="Información"){
+    return alertaBase.fire({
+        icon:"info",
+        title:titulo,
+        text:mensaje,
+        confirmButtonText:"Aceptar"
+    });
+}
+
+function confirmarAccion(mensaje,titulo="¿Estás seguro?"){
+    return alertaBase.fire({
+        title:titulo,
+        text:mensaje,
+        icon:"warning",
+        showCancelButton:true,
+        confirmButtonText:"Sí, continuar",
+        cancelButtonText:"Cancelar",
+        reverseButtons:true
+    });
+}
+
 /* MENU MOVIL */
 
 function toggleMenu(forzarEstado){
@@ -815,16 +871,30 @@ window.addEventListener("resize",()=>{
 
 /* DASHBOARD */
 
-const colores = ["#4338ca","#22c55e","#f59e0b","#ef4444","#0ea5e9","#a855f7","#14b8a6","#f97316"];
+const colores = [
+    "#4338ca",
+    "#22c55e",
+    "#f59e0b",
+    "#ef4444",
+    "#0ea5e9",
+    "#a855f7",
+    "#14b8a6",
+    "#f97316"
+];
 
 function formato(valor){
-    return "$" + Number(valor || 0).toLocaleString("es-DO");
+    return "$" + Number(valor || 0).toLocaleString("es-DO",{
+        minimumFractionDigits:2,
+        maximumFractionDigits:2
+    });
 }
 
 function leerLS(clave){
     try{
-        return JSON.parse(localStorage.getItem(clave)) || [];
+        const datos = JSON.parse(localStorage.getItem(clave));
+        return Array.isArray(datos) ? datos : [];
     }catch(e){
+        console.error("Error leyendo:",clave,e);
         return [];
     }
 }
@@ -834,10 +904,19 @@ function fechaVentaADate(fecha){
 
     if(String(fecha).includes("/")){
         const p = String(fecha).split("/");
-        return new Date(Number(p[2]), Number(p[1]) - 1, Number(p[0]));
+
+        if(p.length === 3){
+            return new Date(
+                Number(p[2]),
+                Number(p[1]) - 1,
+                Number(p[0])
+            );
+        }
     }
 
-    return new Date(fecha);
+    const resultado = new Date(fecha);
+
+    return isNaN(resultado.getTime()) ? null : resultado;
 }
 
 function mismaFecha(a,b){
@@ -854,7 +933,7 @@ function ventasFiltradas(){
     return ventas.filter(v=>{
         const fecha = fechaVentaADate(v.fecha);
 
-        if(!fecha || isNaN(fecha)) return true;
+        if(!fecha) return periodo === "todo";
 
         if(periodo === "hoy"){
             return mismaFecha(fecha,hoy);
@@ -862,6 +941,7 @@ function ventasFiltradas(){
 
         if(periodo === "semana"){
             const inicio = new Date(hoy);
+
             inicio.setDate(hoy.getDate() - hoy.getDay());
             inicio.setHours(0,0,0,0);
 
@@ -890,7 +970,10 @@ function agruparPorCategoria(ventas){
     ventas.forEach(venta=>{
         (venta.productos || []).forEach(p=>{
             const categoria = p.categoria || "Sin categoría";
-            datos[categoria] = (datos[categoria] || 0) + Number(p.precio || 0) * Number(p.cantidad || 1);
+
+            datos[categoria] = (datos[categoria] || 0) +
+                Number(p.precio || 0) *
+                Number(p.cantidad || 1);
         });
     });
 
@@ -902,7 +985,9 @@ function agruparPorPago(ventas){
 
     ventas.forEach(v=>{
         const pago = v.pago || "Efectivo";
-        datos[pago] = (datos[pago] || 0) + Number(v.total || 0);
+
+        datos[pago] = (datos[pago] || 0) +
+            Number(v.total || 0);
     });
 
     return datos;
@@ -918,7 +1003,12 @@ function cargarCategorias(ventas,totalVentas){
 
     if(entradas.length === 0 || totalVentas <= 0){
         donut.style.background = "#eef2f7";
-        leyenda.innerHTML = `<div class="empty">No hay ventas por categoría todavía.</div>`;
+
+        leyenda.innerHTML = `
+            <div class="empty">
+                No hay ventas por categoría todavía.
+            </div>
+        `;
         return;
     }
 
@@ -933,15 +1023,29 @@ function cargarCategorias(ventas,totalVentas){
         gradiente += `${color} ${inicio}deg ${inicio + grados}deg,`;
         inicio += grados;
 
-        leyenda.innerHTML += `
-            <div class="legend-row">
-                <div class="legend-left">
-                    <span class="dot" style="background:${color}"></span>
-                    ${cat}
-                </div>
-                <span>${porcentaje.toFixed(0)}%</span>
-            </div>
-        `;
+        const fila = document.createElement("div");
+        fila.className = "legend-row";
+
+        const izquierda = document.createElement("div");
+        izquierda.className = "legend-left";
+
+        const punto = document.createElement("span");
+        punto.className = "dot";
+        punto.style.background = color;
+
+        const nombre = document.createElement("span");
+        nombre.textContent = cat;
+
+        const porcentajeTexto = document.createElement("span");
+        porcentajeTexto.textContent = porcentaje.toFixed(0) + "%";
+
+        izquierda.appendChild(punto);
+        izquierda.appendChild(nombre);
+
+        fila.appendChild(izquierda);
+        fila.appendChild(porcentajeTexto);
+
+        leyenda.appendChild(fila);
     });
 
     donut.style.background = `conic-gradient(${gradiente.slice(0,-1)})`;
@@ -955,7 +1059,11 @@ function cargarPagos(ventas,totalVentas){
     lista.innerHTML = "";
 
     if(entradas.length === 0 || totalVentas <= 0){
-        lista.innerHTML = `<div class="empty">No hay métodos de pago registrados todavía.</div>`;
+        lista.innerHTML = `
+            <div class="empty">
+                No hay métodos de pago registrados todavía.
+            </div>
+        `;
         return;
     }
 
@@ -963,39 +1071,88 @@ function cargarPagos(ventas,totalVentas){
         const porcentaje = (monto / totalVentas) * 100;
         const color = colores[i % colores.length];
 
-        lista.innerHTML += `
-            <div class="payment-item">
-                <div class="payment-top">
-                    <span>${pago}</span>
-                    <span>${porcentaje.toFixed(0)}%</span>
-                </div>
-                <div class="bar">
-                    <span style="width:${porcentaje}%;background:${color}"></span>
-                </div>
-            </div>
-        `;
+        const item = document.createElement("div");
+        item.className = "payment-item";
+
+        const top = document.createElement("div");
+        top.className = "payment-top";
+
+        const nombre = document.createElement("span");
+        nombre.textContent = pago;
+
+        const porcentajeTexto = document.createElement("span");
+        porcentajeTexto.textContent = porcentaje.toFixed(0) + "%";
+
+        top.appendChild(nombre);
+        top.appendChild(porcentajeTexto);
+
+        const barra = document.createElement("div");
+        barra.className = "bar";
+
+        const relleno = document.createElement("span");
+        relleno.style.width = Math.min(100,Math.max(0,porcentaje)) + "%";
+        relleno.style.background = color;
+
+        barra.appendChild(relleno);
+
+        item.appendChild(top);
+        item.appendChild(barra);
+
+        lista.appendChild(item);
     });
 }
 
 function cargarDashboard(){
-    const ventas = ventasFiltradas();
-    const clientes = leerLS("clientesPOS");
+    try{
+        const ventas = ventasFiltradas();
+        const clientes = leerLS("clientesPOS");
 
-    const total = ventas.reduce((sum, venta) => sum + Number(venta.total || 0), 0);
-    const cantidad = ventas.length;
-    const promedio = cantidad > 0 ? total / cantidad : 0;
+        const total = ventas.reduce(
+            (sum,venta)=>sum + Number(venta.total || 0),
+            0
+        );
 
-    document.getElementById("ventasTotales").innerText = formato(total);
-    document.getElementById("cantidadVentas").innerText = cantidad;
-    document.getElementById("ticketPromedio").innerText = formato(promedio);
-    document.getElementById("clientesNuevos").innerText = clientes.length;
+        const cantidad = ventas.length;
+        const promedio = cantidad > 0 ? total / cantidad : 0;
 
-    cargarCategorias(ventas,total);
-    cargarPagos(ventas,total);
+        document.getElementById("ventasTotales").innerText = formato(total);
+        document.getElementById("cantidadVentas").innerText = cantidad;
+        document.getElementById("ticketPromedio").innerText = formato(promedio);
+        document.getElementById("clientesNuevos").innerText = clientes.length;
+
+        cargarCategorias(ventas,total);
+        cargarPagos(ventas,total);
+
+    }catch(error){
+        console.error("Error cargando Dashboard:",error);
+
+        alertaError(
+            "No fue posible cargar los datos del Dashboard.",
+            "Error al cargar"
+        );
+    }
 }
 
+/* ACTUALIZAR AL CAMBIAR EL PERIODO */
+
+document.getElementById("filtroPeriodo").addEventListener("change",()=>{
+    cargarDashboard();
+});
+
+/* CARGA INICIAL */
+
 cargarDashboard();
+
+/* ACTUALIZAR SI CAMBIAN LOS DATOS EN OTRA PESTAÑA */
+
+window.addEventListener("storage",(evento)=>{
+    if(evento.key === "ventasPOS" || evento.key === "clientesPOS"){
+        cargarDashboard();
+    }
+});
 </script>
+
+<script src="permisos.js"></script>
 
 </body>
 </html>
