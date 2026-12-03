@@ -8,6 +8,8 @@
 <title>Registrar compra</title>
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<!-- SWEETALERT2 -->
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <style>
@@ -131,6 +133,21 @@ main{flex:1;min-width:0;padding:25px}
 .history-right span{font-size:12px;color:var(--gris)}
 .empty{padding:28px 12px;text-align:center;color:var(--gris);font-size:14px}
 .empty i{font-size:28px;display:block;margin-bottom:10px}
+
+/* SweetAlert2 */
+.swal2-popup{
+ border-radius:20px!important;
+ font-family:Arial,sans-serif!important;
+}
+.swal2-title{color:#0f172a!important}
+.swal2-confirm{
+ border-radius:10px!important;
+ padding:11px 24px!important;
+}
+.swal2-cancel{
+ border-radius:10px!important;
+ padding:11px 24px!important;
+}
 
 @media(max-width:950px){
  .grid{grid-template-columns:1fr}
@@ -286,7 +303,58 @@ main{flex:1;min-width:0;padding:25px}
 
 <script src="supabase-config.js"></script>
 <script src="supabase-sync.js"></script>
+<script src="permisos.js"></script>
+
 <script>
+/* =====================================
+   CONFIGURACIÓN SWEETALERT2
+===================================== */
+
+const alerta = Swal.mixin({
+ confirmButtonColor:"#0b7cff",
+ cancelButtonColor:"#64748b",
+ buttonsStyling:true,
+ customClass:{
+  popup:"swal2-popup"
+ }
+});
+
+function alertaExito(titulo,mensaje){
+ return alerta.fire({
+  icon:"success",
+  title:titulo,
+  text:mensaje
+ });
+}
+
+function alertaError(titulo,mensaje){
+ return alerta.fire({
+  icon:"error",
+  title:titulo,
+  text:mensaje
+ });
+}
+
+function alertaInfo(titulo,mensaje){
+ return alerta.fire({
+  icon:"info",
+  title:titulo,
+  text:mensaje
+ });
+}
+
+function alertaAdvertencia(titulo,mensaje){
+ return alerta.fire({
+  icon:"warning",
+  title:titulo,
+  text:mensaje
+ });
+}
+
+/* =====================================
+   VARIABLES
+===================================== */
+
 const PRODUCTOS_KEY = "productosPOS";
 const COMPRAS_KEY = "comprasPOS";
 
@@ -294,6 +362,10 @@ let productos = [];
 let compras = [];
 
 const $ = id => document.getElementById(id);
+
+/* =====================================
+   FUNCIONES GENERALES
+===================================== */
 
 function dinero(valor) {
  return "RD$ " + Number(valor || 0).toLocaleString("es-DO", {
@@ -317,9 +389,14 @@ function leerArray(clave) {
   const valor = JSON.parse(localStorage.getItem(clave) || "[]");
   return Array.isArray(valor) ? valor : [];
  } catch(error) {
+  console.error("Error leyendo:",clave,error);
   return [];
  }
 }
+
+/* =====================================
+   MENÚ MÓVIL
+===================================== */
 
 function toggleMenu(forzar) {
  const sidebar = $("sidebar");
@@ -335,7 +412,19 @@ function toggleMenu(forzar) {
  $("menuIcon").className = abrir
   ? "fa-solid fa-xmark"
   : "fa-solid fa-bars";
+
+ $("menuButton").setAttribute("aria-expanded",String(abrir));
 }
+
+window.addEventListener("resize", () => {
+ if (window.innerWidth > 700) {
+  toggleMenu(false);
+ }
+});
+
+/* =====================================
+   CARGAR PRODUCTOS
+===================================== */
 
 function cargarProductos() {
  productos = leerArray(PRODUCTOS_KEY);
@@ -363,6 +452,10 @@ function cargarProductos() {
  seleccionarProducto();
 }
 
+/* =====================================
+   SELECCIONAR PRODUCTO
+===================================== */
+
 function seleccionarProducto() {
  const valor = $("producto").value;
  const info = $("productoInfo");
@@ -388,26 +481,42 @@ function seleccionarProducto() {
  calcularTotal();
 }
 
+/* =====================================
+   CALCULAR TOTAL
+===================================== */
+
 function calcularTotal() {
  const indice = $("producto").value;
  const producto = indice !== "" ? productos[Number(indice)] : null;
  const cantidad = Number($("cantidad").value) || 0;
  const costo = Number(producto?.costo) || 0;
 
- $("totalCompra").textContent = dinero(costo * Math.max(0, cantidad));
+ $("totalCompra").textContent =
+  dinero(costo * Math.max(0,cantidad));
 }
+
+/* =====================================
+   GENERAR ID
+===================================== */
 
 function crearId() {
  return "COMP-" + Date.now().toString(36).toUpperCase() +
-  "-" + Math.random().toString(36).slice(2, 6).toUpperCase();
+  "-" + Math.random().toString(36).slice(2,6).toUpperCase();
 }
 
-function registrarCompra() {
+/* =====================================
+   REGISTRAR COMPRA
+===================================== */
+
+async function registrarCompra() {
+
  const valor = $("producto").value;
 
  if (valor === "" || !productos[Number(valor)]) {
-  Swal.fire("Selecciona un producto",
-   "Primero elige un producto de la lista.", "warning");
+  alertaAdvertencia(
+   "Selecciona un producto",
+   "Primero elige un producto de la lista."
+  );
   return;
  }
 
@@ -416,34 +525,58 @@ function registrarCompra() {
  const cantidad = Number($("cantidad").value);
 
  if (!Number.isSafeInteger(cantidad) || cantidad < 1) {
-  Swal.fire("Cantidad inválida",
-   "Escribe una cantidad entera mayor que cero.", "warning");
+  alertaAdvertencia(
+   "Cantidad inválida",
+   "Escribe una cantidad entera mayor que cero."
+  );
   return;
  }
 
- const stockActual = Math.max(0, Number(producto.stock) || 0);
+ const stockActual = Math.max(0,Number(producto.stock) || 0);
  const nuevoStock = stockActual + cantidad;
 
  if (!Number.isSafeInteger(nuevoStock)) {
-  Swal.fire("Cantidad demasiado alta",
-   "Revisa la cantidad ingresada.", "error");
+  alertaError(
+   "Cantidad demasiado alta",
+   "Revisa la cantidad ingresada."
+  );
   return;
  }
 
  const costo = Number(producto.costo) || 0;
 
+ const confirmacion = await alerta.fire({
+  title:"¿Registrar esta compra?",
+  html:`
+   <div style="text-align:left;line-height:1.8">
+    <b>Producto:</b> ${escapar(producto.nombre)}<br>
+    <b>Cantidad:</b> ${cantidad.toLocaleString("es-DO")} unidades<br>
+    <b>Costo unitario:</b> ${dinero(costo)}<br>
+    <b>Total:</b> ${dinero(costo*cantidad)}<br>
+    <b>Existencia nueva:</b> ${nuevoStock.toLocaleString("es-DO")}
+   </div>
+  `,
+  icon:"question",
+  showCancelButton:true,
+  confirmButtonText:"Sí, registrar compra",
+  cancelButtonText:"Cancelar",
+  reverseButtons:true
+ });
+
+ if (!confirmacion.isConfirmed) return;
+
  const compra = {
-  id: crearId(),
-  productoId: producto.codigo || producto.nombre || String(indice),
-  nombre: String(producto.nombre || "Producto"),
-  departamento: String(producto.departamento || ""),
-  codigo: String(producto.codigo || ""),
-  cantidad: cantidad,
-  costoUnitario: costo,
-  total: costo * cantidad,
-  stockAnterior: stockActual,
-  stockNuevo: nuevoStock,
-  fecha: new Date().toISOString()
+  id:crearId(),
+  productoId:producto.codigo || producto.nombre || String(indice),
+  nombre:String(producto.nombre || "Producto"),
+  departamento:String(producto.departamento || ""),
+  codigo:String(producto.codigo || ""),
+  cantidad:cantidad,
+  costoUnitario:costo,
+  total:costo*cantidad,
+  stockAnterior:stockActual,
+  stockNuevo:nuevoStock,
+  fecha:new Date().toISOString()
  };
 
  const productosAntes = JSON.stringify(productos);
@@ -451,27 +584,34 @@ function registrarCompra() {
 
  productos[indice] = {
   ...producto,
-  stock: nuevoStock
+  stock:nuevoStock
  };
 
  compras = leerArray(COMPRAS_KEY);
  compras.unshift(compra);
 
  try {
-  localStorage.setItem(PRODUCTOS_KEY, JSON.stringify(productos));
-  localStorage.setItem(COMPRAS_KEY, JSON.stringify(compras));
+
+  localStorage.setItem(PRODUCTOS_KEY,JSON.stringify(productos));
+  localStorage.setItem(COMPRAS_KEY,JSON.stringify(compras));
+
  } catch(error) {
+
   try {
-   localStorage.setItem(PRODUCTOS_KEY, productosAntes);
-   localStorage.setItem(COMPRAS_KEY, comprasAntes);
-  } catch(errorRestauracion) {}
+   localStorage.setItem(PRODUCTOS_KEY,productosAntes);
+   localStorage.setItem(COMPRAS_KEY,comprasAntes);
+  } catch(errorRestauracion) {
+   console.error(errorRestauracion);
+  }
 
   productos = JSON.parse(productosAntes);
   compras = JSON.parse(comprasAntes);
 
-  Swal.fire("Error al guardar",
-   "No se pudo registrar la compra. Revisa el espacio disponible del navegador.",
-   "error");
+  alertaError(
+   "Error al guardar",
+   "No se pudo registrar la compra. Revisa el espacio disponible del navegador."
+  );
+
   return;
  }
 
@@ -480,17 +620,25 @@ function registrarCompra() {
  cargarProductos();
  cargarHistorial();
 
- Swal.fire({
-  title: "Compra registrada",
-  html:
-   "Se agregaron <b>" + cantidad.toLocaleString("es-DO") +
-   " unidades</b> de <b>" + escapar(compra.nombre) +
-   "</b>.<br>Existencia nueva: <b>" +
-   nuevoStock.toLocaleString("es-DO") + " unidades</b>.",
-  icon: "success",
-  confirmButtonColor: "#0b7cff"
+ await alerta.fire({
+  title:"¡Compra registrada!",
+  html:`
+   <div style="line-height:1.8">
+    Se agregaron <b>${cantidad.toLocaleString("es-DO")} unidades</b> de
+    <b>${escapar(compra.nombre)}</b>.<br>
+    Nueva existencia:
+    <b>${nuevoStock.toLocaleString("es-DO")} unidades</b>.<br><br>
+    Total de compra: <b>${dinero(compra.total)}</b>
+   </div>
+  `,
+  icon:"success",
+  confirmButtonText:"Aceptar"
  });
 }
+
+/* =====================================
+   HISTORIAL DE COMPRAS
+===================================== */
 
 function cargarHistorial() {
  compras = leerArray(COMPRAS_KEY);
@@ -499,7 +647,7 @@ function cargarHistorial() {
   compras.length.toLocaleString("es-DO");
 
  const totalUnidades = compras.reduce(
-  (suma, compra) => suma + (Number(compra.cantidad) || 0),
+  (suma,compra) => suma + (Number(compra.cantidad) || 0),
   0
  );
 
@@ -509,17 +657,21 @@ function cargarHistorial() {
  const contenedor = $("historial");
 
  if (!compras.length) {
-  contenedor.innerHTML =
-   '<div class="empty"><i class="fa-solid fa-receipt"></i>' +
-   'Todavía no hay compras registradas.</div>';
+  contenedor.innerHTML = `
+   <div class="empty">
+    <i class="fa-solid fa-receipt"></i>
+    Todavía no hay compras registradas.
+   </div>
+  `;
   return;
  }
 
- contenedor.innerHTML = compras.slice(0, 8).map(compra => {
+ contenedor.innerHTML = compras.slice(0,8).map(compra => {
+
   const fecha = compra.fecha
-   ? new Date(compra.fecha).toLocaleString("es-DO", {
-      dateStyle: "short",
-      timeStyle: "short"
+   ? new Date(compra.fecha).toLocaleString("es-DO",{
+      dateStyle:"short",
+      timeStyle:"short"
      })
    : "Fecha no disponible";
 
@@ -534,22 +686,37 @@ function cargarHistorial() {
       ${escapar(compra.stockNuevo ?? "-")}
      </p>
     </div>
+
     <div class="history-right">
      <strong>${dinero(compra.total)}</strong>
      <span>${escapar(compra.codigo || "Sin código")}</span>
     </div>
-   </div>`;
+   </div>
+  `;
  }).join("");
 }
 
-window.addEventListener("resize", () => {
- if (window.innerWidth > 700) {
-  toggleMenu(false);
+/* =====================================
+   ACTUALIZACIÓN ENTRE PESTAÑAS
+===================================== */
+
+window.addEventListener("storage",evento => {
+ if(evento.key === PRODUCTOS_KEY){
+  cargarProductos();
+ }
+
+ if(evento.key === COMPRAS_KEY){
+  cargarHistorial();
  }
 });
 
+/* =====================================
+   INICIAR SISTEMA
+===================================== */
+
 cargarProductos();
 cargarHistorial();
+
 </script>
 
 </body>
