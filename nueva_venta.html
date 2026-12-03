@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -8,14 +7,9 @@
 <title>Nueva Venta</title>
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-
-<!-- SweetAlert2 -->
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-
-<!-- Lector de códigos -->
 <script src="https://unpkg.com/@ericblade/quagga2/dist/quagga.min.js"></script>
 
-<!-- Supabase -->
 <script src="supabase-config.js"></script>
 <script src="supabase-sync.js"></script>
 <script src="permisos.js"></script>
@@ -102,7 +96,6 @@ body{background:var(--fondo);color:var(--texto);overflow:hidden}
 #fondoMenu{position:fixed;inset:75px 0 0;background:#0008;z-index:1990;opacity:0;visibility:hidden}
 #fondoMenu.activo{opacity:1;visibility:visible}
 
-/* LECTOR HORIZONTAL 16:9 */
 #scanner{width:100%;aspect-ratio:16/9;min-height:190px;max-height:300px;height:auto;background:#111;overflow:hidden;border-radius:12px;position:relative;isolation:isolate}
 #scanner video{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important}
 #scanner canvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;pointer-events:none!important;z-index:2}
@@ -285,7 +278,6 @@ body.modo-productos .stock{font-size:13px}
   <i class="fa-solid fa-gear"></i><span>Configuración</span>
  </div>
 
- <!-- CERRAR SESIÓN -->
  <div class="menu-item cerrar-sesion-menu" onclick="cerrarSesionMenu()">
   <i class="fa-solid fa-right-from-bracket"></i>
   <span>Cerrar sesión</span>
@@ -463,18 +455,113 @@ function confirmarAlerta(titulo,texto,confirmar="Sí, continuar",color="#0b7cff"
 }
 
 /* =================================
-   CERRAR SESIÓN
+   CERRAR SESIÓN CON RESUMEN DE VENTAS
 ================================= */
 
 async function cerrarSesionMenu(){
+
+ const ventas=leerLS("ventasPOS");
+
+ const cantidadVentas=ventas.length;
+
+ const totalVendido=ventas.reduce((s,v)=>{
+  return s+Number(v.total||0);
+ },0);
+
+ const ultimasVentas=ventas.slice(0,10);
+
+ const detalle=ultimasVentas.length
+  ?ultimasVentas.map(v=>`
+    <div style="
+     display:flex;
+     justify-content:space-between;
+     align-items:center;
+     gap:10px;
+     padding:11px;
+     border-bottom:1px solid #e5e7eb;
+     text-align:left;
+     font-size:13px;
+    ">
+     <div style="min-width:0">
+      <b>${escapar(v.folio||"Venta")}</b>
+      <br>
+      <small style="color:#64748b">
+       ${escapar(v.fecha||"")} ${escapar(v.hora||"")}
+      </small>
+     </div>
+
+     <b style="color:#0b7cff;white-space:nowrap">
+      ${dinero(v.total)}
+     </b>
+    </div>
+   `).join("")
+  :`
+    <div style="padding:25px;text-align:center;color:#64748b">
+     <i class="fa-solid fa-receipt" style="font-size:30px;margin-bottom:10px"></i>
+     <p>No se han realizado ventas.</p>
+    </div>
+   `;
+
  const resultado=await Swal.fire({
-  title:"¿Cerrar sesión?",
-  text:"¿Estás seguro de que deseas salir del sistema?",
-  icon:"question",
+  title:"Resumen de ventas",
+  icon:"info",
+  width:500,
+  html:`
+   <div style="text-align:left">
+
+    <div style="
+     background:#eff6ff;
+     padding:18px;
+     border-radius:14px;
+     margin-bottom:18px;
+     text-align:center;
+    ">
+     <div style="color:#64748b;font-size:14px">
+      Total vendido
+     </div>
+
+     <div style="
+      color:#0b7cff;
+      font-size:30px;
+      font-weight:bold;
+      margin:8px 0;
+     ">
+      ${dinero(totalVendido)}
+     </div>
+
+     <div style="font-size:14px;color:#334155">
+      ${cantidadVentas} ventas registradas
+     </div>
+    </div>
+
+    <h3 style="font-size:16px;margin-bottom:8px">
+     Últimas ventas realizadas
+    </h3>
+
+    <div style="
+     max-height:230px;
+     overflow-y:auto;
+     border:1px solid #e5e7eb;
+     border-radius:10px;
+    ">
+     ${detalle}
+    </div>
+
+    <p style="
+     color:#64748b;
+     font-size:12px;
+     margin-top:15px;
+     text-align:center;
+    ">
+     Al continuar, cerrarás tu sesión y regresarás al inicio.
+    </p>
+
+   </div>
+  `,
   showCancelButton:true,
-  confirmButtonText:"Sí, cerrar sesión",
-  cancelButtonText:"Cancelar",
-  confirmButtonColor:"#ef4444",
+  confirmButtonText:"Ir al inicio",
+  cancelButtonText:"Seguir trabajando",
+  confirmButtonColor:"#0b7cff",
   cancelButtonColor:"#64748b",
   reverseButtons:true
  });
@@ -483,10 +570,6 @@ async function cerrarSesionMenu(){
 
  detenerCamara();
 
- /*
-  * Si permisos.js proporciona su propia función
-  * de cierre de sesión, se utiliza.
-  */
  if(typeof window.cerrarSesionPOS==="function"){
   window.cerrarSesionPOS();
   return;
