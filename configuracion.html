@@ -10,37 +10,15 @@
 
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
-:root{
---azul:#0b7cff;--azul2:#0066e6;--fondo:#f3f6fb;
---texto:#0f172a;--gris:#64748b;--gris2:#94a3b8;
---linea:#e5e7eb;--verde:#16a34a;--rojo:#dc2626;
---amarillo:#ca8a04;--sombra:0 8px 24px rgba(15,23,42,.07)
-}
+:root{--azul:#0b7cff;--azul2:#0066e6;--fondo:#f3f6fb;--texto:#0f172a;--gris:#64748b;--gris2:#94a3b8;--linea:#e5e7eb;--verde:#16a34a;--rojo:#dc2626;--amarillo:#ca8a04;--sombra:0 8px 24px rgba(15,23,42,.07)}
 body{background:var(--fondo);color:var(--texto);min-height:100vh}
-.header{
-position:fixed;top:0;left:0;right:0;height:65px;background:#fff;
-border-bottom:1px solid var(--linea);display:flex;align-items:center;
-justify-content:space-between;padding:0 24px;z-index:1000
-}
+.header{position:fixed;top:0;left:0;right:0;height:65px;background:#fff;border-bottom:1px solid var(--linea);display:flex;align-items:center;justify-content:space-between;padding:0 24px;z-index:1000}
 .header-left{display:flex;align-items:center;gap:18px}
-.menu-toggle{
-border:none;background:transparent;color:#334155;font-size:22px;
-width:38px;height:38px;border-radius:10px;cursor:pointer;
-display:flex;align-items:center;justify-content:center
-}
+.menu-toggle{border:none;background:transparent;color:#334155;font-size:22px;width:38px;height:38px;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .menu-toggle:hover{background:#eef5ff;color:var(--azul)}
 .header h1{font-size:21px;font-weight:800}
-.header-right{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--gris)}
-.sidebar{
-position:fixed;top:65px;left:0;bottom:0;width:230px;background:#fff;
-border-right:1px solid var(--linea);padding:22px 12px;z-index:1100;
-overflow-y:auto;transition:transform .25s ease
-}
-.menu-item{
-display:flex;align-items:center;gap:13px;padding:14px 15px;
-border-radius:12px;margin-bottom:8px;font-size:14px;font-weight:700;
-color:#334155;cursor:pointer;transition:.2s;user-select:none
-}
+.sidebar{position:fixed;top:65px;left:0;bottom:0;width:230px;background:#fff;border-right:1px solid var(--linea);padding:22px 12px;z-index:1100;overflow-y:auto;transition:transform .25s ease}
+.menu-item{display:flex;align-items:center;gap:13px;padding:14px 15px;border-radius:12px;margin-bottom:8px;font-size:14px;font-weight:700;color:#334155;cursor:pointer;transition:.2s;user-select:none}
 .menu-item:hover{background:#eef5ff;color:var(--azul)}
 .menu-item i{font-size:18px;width:22px;text-align:center;flex-shrink:0}
 .menu-item.active{background:var(--azul);color:#fff;box-shadow:0 8px 16px rgba(11,124,255,.22)}
@@ -51,50 +29,26 @@ color:#334155;cursor:pointer;transition:.2s;user-select:none
 .panel h2{font-size:24px;margin-bottom:6px;font-weight:800}
 .sub{color:var(--gris);font-size:14px;margin-bottom:22px;line-height:1.5}
 .settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
-.setting-card{
-border:1px solid var(--linea);border-radius:18px;padding:18px;
-display:flex;align-items:center;gap:16px;cursor:pointer;
-transition:.2s;background:#fff;min-height:92px;min-width:0
-}
+.setting-card{border:1px solid var(--linea);border-radius:18px;padding:18px;display:flex;align-items:center;gap:16px;cursor:pointer;transition:.2s;background:#fff;min-height:92px;min-width:0}
 .setting-card:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(15,23,42,.08);border-color:#bfdbfe}
-.icon-box{
-width:48px;height:48px;border-radius:15px;background:#eef5ff;
-color:var(--azul);display:flex;align-items:center;justify-content:center;
-font-size:20px;flex-shrink:0
-}
+.icon-box{width:48px;height:48px;border-radius:15px;background:#eef5ff;color:var(--azul);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
 .setting-info{flex:1;min-width:0}
 .setting-info h3{font-size:15px;margin-bottom:6px;font-weight:800;overflow-wrap:anywhere}
 .setting-info p{font-size:13px;color:var(--gris);line-height:1.45;overflow-wrap:anywhere}
 .setting-arrow{color:var(--gris2);flex-shrink:0}
-.modal{
-position:fixed;inset:0;background:rgba(15,23,42,.58);display:none;
-align-items:center;justify-content:center;z-index:3000;padding:18px
-}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.58);display:none;align-items:center;justify-content:center;z-index:3000;padding:18px}
 .modal.active{display:flex}
-.modal-box{
-width:100%;max-width:720px;max-height:90vh;overflow-y:auto;
-overscroll-behavior:contain;background:#fff;border-radius:20px;
-padding:24px;box-shadow:0 22px 65px rgba(0,0,0,.25)
-}
+.modal-box{width:100%;max-width:720px;max-height:90vh;overflow-y:auto;overscroll-behavior:contain;background:#fff;border-radius:20px;padding:24px;box-shadow:0 22px 65px rgba(0,0,0,.25)}
 .modal-box.small{max-width:520px}
 .modal-box h2{font-size:22px;margin-bottom:18px;font-weight:800;line-height:1.3}
 .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .form-group{margin-bottom:14px;min-width:0}
 .form-group.full{grid-column:1/-1}
 .form-group label{display:block;font-size:13px;font-weight:800;margin-bottom:7px;color:#334155}
-.form-group input,.form-group select,.form-group textarea{
-width:100%;min-width:0;min-height:45px;border:1px solid #dbe2ea;
-border-radius:12px;padding:10px 12px;outline:none;font-size:14px;
-background:#fff;transition:.2s;color:var(--texto)
-}
+.form-group input,.form-group select,.form-group textarea{width:100%;min-width:0;min-height:45px;border:1px solid #dbe2ea;border-radius:12px;padding:10px 12px;outline:none;font-size:14px;background:#fff;transition:.2s;color:var(--texto)}
 .form-group textarea{height:88px;resize:vertical}
-.form-group input:focus,.form-group select:focus,.form-group textarea:focus{
-border-color:var(--azul);box-shadow:0 0 0 3px rgba(11,124,255,.12)
-}
-.btn,.modal-actions button{
-min-height:45px;border:none;border-radius:12px;font-weight:800;
-cursor:pointer;padding:10px 16px;transition:.2s;font-size:14px
-}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--azul);box-shadow:0 0 0 3px rgba(11,124,255,.12)}
+.btn,.modal-actions button{min-height:45px;border:none;border-radius:12px;font-weight:800;cursor:pointer;padding:10px 16px;transition:.2s;font-size:14px}
 .btn:hover,.modal-actions button:hover{transform:translateY(-1px)}
 .save{background:var(--azul);color:#fff}
 .save:hover{background:var(--azul2)}
@@ -102,106 +56,66 @@ cursor:pointer;padding:10px 16px;transition:.2s;font-size:14px
 .danger,.btn-danger{background:#fee2e2;color:var(--rojo)}
 .modal-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
 .modal-actions button{width:100%;min-width:0}
-.switch-row{
-display:flex;align-items:center;justify-content:space-between;gap:12px;
-background:#f8fafc;padding:13px;border-radius:14px;margin-bottom:10px;border:1px solid #edf2f7
-}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#f8fafc;padding:13px;border-radius:14px;margin-bottom:10px;border:1px solid #edf2f7}
 .switch-row strong{font-size:14px;line-height:1.4}
 .switch-row span{font-size:12px;color:var(--gris);line-height:1.5}
 .switch{position:relative;width:50px;height:28px;flex-shrink:0}
 .switch input{position:absolute;opacity:0;width:1px;height:1px}
 .slider{position:absolute;cursor:pointer;inset:0;background:#cbd5e1;border-radius:30px;transition:.2s}
-.slider:before{
-content:"";position:absolute;height:22px;width:22px;left:3px;top:3px;
-background:#fff;border-radius:50%;transition:.2s;box-shadow:0 2px 5px rgba(0,0,0,.2)
-}
+.slider:before{content:"";position:absolute;height:22px;width:22px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 2px 5px rgba(0,0,0,.2)}
 .switch input:checked+.slider{background:var(--azul)}
 .switch input:checked+.slider:before{transform:translateX(22px)}
 .switch input:focus-visible+.slider{outline:3px solid rgba(11,124,255,.3)}
 .info-list{display:grid;gap:10px}
-.info-row{
-background:#f8fafc;border-radius:14px;padding:12px;font-size:14px;
-display:flex;justify-content:space-between;align-items:center;gap:10px;
-border:1px solid #edf2f7;min-width:0
-}
+.info-row{background:#f8fafc;border-radius:14px;padding:12px;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid #edf2f7;min-width:0}
 .info-row>div:first-child{min-width:0;overflow-wrap:anywhere}
 .info-row small{color:var(--gris);line-height:1.5}
-.badge{
-display:inline-block;background:#dcfce7;color:var(--verde);
-padding:5px 10px;border-radius:20px;font-size:12px;font-weight:800
-}
+.badge{display:inline-block;background:#dcfce7;color:var(--verde);padding:5px 10px;border-radius:20px;font-size:12px;font-weight:800}
 .badge.off{background:#fee2e2;color:var(--rojo)}
 .badge.warn{background:#fef9c3;color:var(--amarillo)}
 .permissions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
-.permission{
-display:flex;align-items:center;gap:8px;font-size:13px;
-background:#f8fafc;padding:10px;border-radius:10px;border:1px solid #edf2f7;min-width:0
-}
+.permission{display:flex;align-items:center;gap:8px;font-size:13px;background:#f8fafc;padding:10px;border-radius:10px;border:1px solid #edf2f7;min-width:0}
 .permission input{width:16px;height:16px;flex-shrink:0}
 .user-actions{display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0}
 .user-actions button{border:none;border-radius:9px;padding:8px 10px;font-weight:800;cursor:pointer}
-.empty-state{
-background:#f8fafc;border:1px dashed #cbd5e1;border-radius:14px;
-padding:20px;text-align:center;color:var(--gris);font-size:14px;line-height:1.5
-}
-@media(max-width:1000px){
-.settings-grid{grid-template-columns:1fr}
-.content{padding:18px}
-}
+.empty-state{background:#f8fafc;border:1px dashed #cbd5e1;border-radius:14px;padding:20px;text-align:center;color:var(--gris);font-size:14px;line-height:1.5}
+.permission-help{font-size:12px;color:var(--gris);line-height:1.5;margin-top:8px}
+@media(max-width:1000px){.settings-grid{grid-template-columns:1fr}.content{padding:18px}}
 @media(max-width:700px){
-.header{height:60px;padding:0 12px}
-.header-left{gap:10px}
-.header h1{font-size:18px}
+.header{height:60px;padding:0 12px}.header-left{gap:10px}.header h1{font-size:18px}
 .menu-toggle{width:40px;height:40px;font-size:21px}
-.sidebar{
-top:60px;width:250px;max-width:85vw;padding:16px 12px;
-transform:translateX(-105%);box-shadow:none
-}
+.sidebar{top:60px;width:250px;max-width:85vw;padding:16px 12px;transform:translateX(-105%);box-shadow:none}
 .sidebar.mobile-open{transform:translateX(0);box-shadow:12px 0 30px rgba(15,23,42,.15)}
 .sidebar .menu-item{justify-content:flex-start;padding:14px;gap:13px}
 .sidebar .menu-item span{display:inline}
-.sidebar-overlay{
-position:fixed;inset:60px 0 0;background:rgba(15,23,42,.4);
-z-index:1050;display:none
-}
+.sidebar-overlay{position:fixed;inset:60px 0 0;background:rgba(15,23,42,.4);z-index:1050;display:none}
 .sidebar-overlay.active{display:block}
 .content{margin-left:0;margin-top:60px;padding:12px;width:100%}
-.panel{padding:17px;border-radius:17px}
-.panel h2{font-size:21px;line-height:1.3}
+.panel{padding:17px;border-radius:17px}.panel h2{font-size:21px;line-height:1.3}
 .sub{font-size:13px;margin-bottom:18px}
 .settings-grid{grid-template-columns:1fr;gap:12px}
 .setting-card{padding:14px;min-height:84px;border-radius:15px;gap:12px}
 .icon-box{width:43px;height:43px;border-radius:13px;font-size:18px}
-.setting-info h3{font-size:14px}
-.setting-info p{font-size:12px}
+.setting-info h3{font-size:14px}.setting-info p{font-size:12px}
 .setting-arrow{font-size:13px}
 .modal{padding:10px;align-items:flex-end}
-.modal-box,.modal-box.small{
-width:100%;max-width:100%;max-height:92dvh;padding:18px;border-radius:20px 20px 12px 12px
-}
+.modal-box,.modal-box.small{width:100%;max-width:100%;max-height:92dvh;padding:18px;border-radius:20px 20px 12px 12px}
 .modal-box h2{font-size:20px;margin-bottom:16px}
-.form-grid{grid-template-columns:1fr;gap:0}
-.form-group.full{grid-column:auto}
+.form-grid{grid-template-columns:1fr;gap:0}.form-group.full{grid-column:auto}
 .form-group{margin-bottom:13px}
 .form-group input,.form-group select,.form-group textarea{font-size:16px;min-height:46px}
 .form-group textarea{height:90px}
 .modal-actions{gap:9px;margin-top:15px}
 .modal-actions button,.btn{min-height:46px;padding:10px;font-size:13px}
-.permissions{grid-template-columns:1fr}
-.permission{min-height:42px}
+.permissions{grid-template-columns:1fr}.permission{min-height:42px}
 .info-row{align-items:flex-start;flex-direction:column;padding:12px}
-.user-actions{width:100%}
-.user-actions button{flex:1;min-height:38px}
+.user-actions{width:100%}.user-actions button{flex:1;min-height:38px}
 .switch-row{padding:12px}
 }
 @media(max-width:360px){
-.header h1{font-size:16px}
-.content{padding:8px}
-.panel{padding:13px}
-.setting-card{padding:11px;gap:9px}
-.icon-box{width:38px;height:38px}
-.modal{padding:6px}
-.modal-box,.modal-box.small{padding:14px}
+.header h1{font-size:16px}.content{padding:8px}.panel{padding:13px}
+.setting-card{padding:11px;gap:9px}.icon-box{width:38px;height:38px}
+.modal{padding:6px}.modal-box,.modal-box.small{padding:14px}
 .modal-actions{grid-template-columns:1fr}
 }
 </style>
@@ -220,16 +134,16 @@ width:100%;max-width:100%;max-height:92dvh;padding:18px;border-radius:20px 20px 
 <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeMenu()"></div>
 
 <aside class="sidebar" id="sidebar">
-<div class="menu-item" onclick="irA('nueva_venta.html')"><i class="fa-solid fa-cart-shopping"></i><span>Nueva venta</span></div>
-<div class="menu-item" onclick="irA('dashboard.html')"><i class="fa-solid fa-chart-line"></i><span>Dashboard</span></div>
-<div class="menu-item" onclick="irA('productos.html')"><i class="fa-solid fa-box"></i><span>Productos</span></div>
-<div class="menu-item" onclick="irA('inventario.html')"><i class="fa-solid fa-warehouse"></i><span>Inventario</span></div>
-<div class="menu-item" onclick="irA('clientes.html')"><i class="fa-solid fa-users"></i><span>Clientes</span></div>
-<div class="menu-item" onclick="irA('ventas.html')"><i class="fa-solid fa-receipt"></i><span>Ventas</span></div>
-<div class="menu-item" onclick="irA('cotizaciones.html')"><i class="fa-solid fa-file-lines"></i><span>Cotizaciones</span></div>
-<div class="menu-item" onclick="irA('reportes.html')"><i class="fa-solid fa-chart-pie"></i><span>Reportes</span></div>
-<div class="menu-item" onclick="irA('gastos.html')"><i class="fa-solid fa-money-bill-wave"></i><span>Gastos</span></div>
-<div class="menu-item active config-separator"><i class="fa-solid fa-gear"></i><span>Configuración</span></div>
+<div class="menu-item" data-page="nueva_venta.html" onclick="irA('nueva_venta.html')"><i class="fa-solid fa-cart-shopping"></i><span>Nueva venta</span></div>
+<div class="menu-item" data-page="dashboard.html" onclick="irA('dashboard.html')"><i class="fa-solid fa-chart-line"></i><span>Dashboard</span></div>
+<div class="menu-item" data-page="productos.html" onclick="irA('productos.html')"><i class="fa-solid fa-box"></i><span>Productos</span></div>
+<div class="menu-item" data-page="inventario.html" onclick="irA('inventario.html')"><i class="fa-solid fa-warehouse"></i><span>Inventario</span></div>
+<div class="menu-item" data-page="clientes.html" onclick="irA('clientes.html')"><i class="fa-solid fa-users"></i><span>Clientes</span></div>
+<div class="menu-item" data-page="ventas.html" onclick="irA('ventas.html')"><i class="fa-solid fa-receipt"></i><span>Ventas</span></div>
+<div class="menu-item" data-page="cotizaciones.html" onclick="irA('cotizaciones.html')"><i class="fa-solid fa-file-lines"></i><span>Cotizaciones</span></div>
+<div class="menu-item" data-page="reportes.html" onclick="irA('reportes.html')"><i class="fa-solid fa-chart-pie"></i><span>Reportes</span></div>
+<div class="menu-item" data-page="gastos.html" onclick="irA('gastos.html')"><i class="fa-solid fa-money-bill-wave"></i><span>Gastos</span></div>
+<div class="menu-item active config-separator" data-page="configuracion.html"><i class="fa-solid fa-gear"></i><span>Configuración</span></div>
 </aside>
 
 <main class="content">
@@ -319,6 +233,7 @@ width:100%;max-width:100%;max-height:92dvh;padding:18px;border-radius:20px 20px 
 </div>
 <label style="font-size:13px;font-weight:800;color:#334155">Funciones permitidas</label>
 <div class="permissions" id="permList"></div>
+<p class="permission-help">Marca únicamente las secciones a las que este usuario podrá acceder. El administrador siempre tendrá todos los permisos.</p>
 <div class="modal-actions">
 <button class="cancel" onclick="clearUser()">Limpiar</button>
 <button class="save" onclick="saveUser()">Guardar usuario</button>
@@ -394,15 +309,190 @@ width:100%;max-width:100%;max-height:92dvh;padding:18px;border-radius:20px 20px 
 
 let userEdit = null;
 
+/* ==========================================
+   PERMISOS DEL SISTEMA
+========================================== */
+
+const permisosSistema = [
+{id:"dashboard",nombre:"Dashboard"},
+{id:"ventas",nombre:"Nueva venta"},
+{id:"productos",nombre:"Productos"},
+{id:"inventario",nombre:"Inventario"},
+{id:"clientes",nombre:"Clientes"},
+{id:"reportes",nombre:"Reportes"},
+{id:"gastos",nombre:"Gastos"},
+{id:"cotizaciones",nombre:"Cotizaciones"},
+{id:"configuracion",nombre:"Configuración"}
+];
+
+const paginasPOS = {
+"nueva_venta.html":"ventas",
+"dashboard.html":"dashboard",
+"productos.html":"productos",
+"inventario.html":"inventario",
+"clientes.html":"clientes",
+"ventas.html":"ventas",
+"cotizaciones.html":"cotizaciones",
+"reportes.html":"reportes",
+"gastos.html":"gastos",
+"configuracion.html":"configuracion"
+};
+
+function normalizar(valor){
+return String(valor || "").trim().toLowerCase();
+}
+
+function leerSesion(){
+const posibles = [
+"usuarioSesion",
+"usuarioActualPOS",
+"sesionPOS",
+"sesionActual",
+"currentUser",
+"usuarioLogueado"
+];
+
+for(const key of posibles){
+const dato = getLS(key,null);
+
+if(dato && typeof dato === "object"){
+return {
+nombre:dato.nombre || dato.name || dato.nombreUsuario || "",
+usuario:dato.usuario || dato.username || dato.login || "",
+rol:dato.rol || dato.role || ""
+};
+}
+
+if(typeof dato === "string" && dato.trim()){
+return {nombre:dato,usuario:dato,rol:""};
+}
+}
+
+return {
+nombre:localStorage.getItem("nombreUsuario") || "",
+usuario:localStorage.getItem("usuario") || "",
+rol:localStorage.getItem("rol") || ""
+};
+}
+
+function obtenerUsuarioSesion(){
+const sesion = leerSesion();
+const usuarios = getLS("usuariosPOS",[]);
+
+if(!Array.isArray(usuarios))return null;
+
+return usuarios.find(user=>{
+return (
+(sesion.usuario && normalizar(user.usuario)===normalizar(sesion.usuario)) ||
+(sesion.nombre && normalizar(user.nombre)===normalizar(sesion.nombre))
+);
+}) || null;
+}
+
+function esAdministrador(){
+const sesion = leerSesion();
+const usuario = obtenerUsuarioSesion();
+const rol = normalizar(usuario?.rol || sesion.rol);
+
+return rol==="administrador" || rol==="admin";
+}
+
+function obtenerPermisosActuales(){
+if(esAdministrador()){
+return permisosSistema.map(p=>p.id);
+}
+
+const usuario = obtenerUsuarioSesion();
+
+if(!usuario || !Array.isArray(usuario.permisos)){
+return [];
+}
+
+return usuario.permisos;
+}
+
+function tienePermiso(permiso){
+if(esAdministrador())return true;
+return obtenerPermisosActuales().includes(permiso);
+}
+
+function paginaActual(){
+const archivo = location.pathname.split("/").pop().toLowerCase();
+return archivo || "configuracion.html";
+}
+
+function verificarAcceso(pagina){
+const sesion = leerSesion();
+const usuario = obtenerUsuarioSesion();
+
+if(!sesion.nombre && !sesion.usuario){
+alert("Debes iniciar sesión para continuar.");
+location.replace("login.html");
+return false;
+}
+
+/* Si el usuario está en la lista, sus permisos son obligatorios. */
+if(!esAdministrador() && !usuario){
+alert("No se encontró tu usuario registrado. Inicia sesión nuevamente.");
+location.replace("login.html");
+return false;
+}
+
+const permiso = paginasPOS[pagina];
+
+if(permiso && !tienePermiso(permiso)){
+alert("Acceso denegado. No tienes permiso para entrar en esta sección.");
+
+const destino = tienePermiso("dashboard")
+? "dashboard.html"
+: tienePermiso("ventas")
+? "nueva_venta.html"
+: "login.html";
+
+location.replace(destino);
+return false;
+}
+
+return true;
+}
+
+function aplicarRestriccionesMenu(){
+document.querySelectorAll(".menu-item[data-page]").forEach(item=>{
+const pagina = item.dataset.page;
+const permiso = paginasPOS[pagina];
+
+item.style.display = permiso && tienePermiso(permiso)
+? "flex"
+: "none";
+});
+
+/* Si el usuario no tiene permiso de configuración, ocultamos también
+   las tarjetas administrativas. */
+const administrador = esAdministrador();
+
+document.querySelectorAll(".setting-card").forEach(card=>{
+if(!administrador){
+card.style.display = "none";
+}
+});
+}
+
+/* ==========================================
+   MENÚ MÓVIL Y NAVEGACIÓN
+========================================== */
+
 function toggleMenu(){
 const sidebar=document.getElementById("sidebar");
 const overlay=document.getElementById("sidebarOverlay");
 const button=document.getElementById("menuToggle");
 const abierto=sidebar.classList.toggle("mobile-open");
+
 overlay.classList.toggle("active",abierto);
 button.setAttribute("aria-expanded",String(abierto));
 button.setAttribute("aria-label",abierto?"Cerrar menú":"Abrir menú");
-button.innerHTML=abierto?'<i class="fa-solid fa-xmark"></i>':'<i class="fa-solid fa-bars"></i>';
+button.innerHTML=abierto
+?'<i class="fa-solid fa-xmark"></i>'
+:'<i class="fa-solid fa-bars"></i>';
 }
 
 function closeMenu(){
@@ -414,8 +504,18 @@ button.setAttribute("aria-label","Abrir menú");
 button.innerHTML='<i class="fa-solid fa-bars"></i>';
 }
 
-function irA(url){closeMenu();location.href=url}
-function closeModal(id){document.getElementById(id).classList.remove("active")}
+function irA(url){
+const pagina = String(url).split("/").pop().toLowerCase();
+
+if(!verificarAcceso(pagina))return;
+
+closeMenu();
+location.href=url;
+}
+
+function closeModal(id){
+document.getElementById(id).classList.remove("active");
+}
 
 document.querySelectorAll(".modal").forEach(modal=>{
 modal.addEventListener("click",function(event){
@@ -430,10 +530,21 @@ return value===null?def:(JSON.parse(value)??def);
 }catch(e){return def}
 }
 
-function setLS(key,value){localStorage.setItem(key,JSON.stringify(value))}
-function money(value){return "$"+Number(value||0).toLocaleString("es-DO")}
-function today(){return new Date().toLocaleDateString("es-DO")}
-function nowTime(){return new Date().toLocaleTimeString("es-DO")}
+function setLS(key,value){
+localStorage.setItem(key,JSON.stringify(value));
+}
+
+function money(value){
+return "$"+Number(value||0).toLocaleString("es-DO");
+}
+
+function today(){
+return new Date().toLocaleDateString("es-DO");
+}
+
+function nowTime(){
+return new Date().toLocaleTimeString("es-DO");
+}
 
 /* CONFIGURACIÓN INICIAL */
 function initConfig(){
@@ -450,7 +561,6 @@ if(!localStorage.getItem("usuariosPOS")){
 setLS("usuariosPOS",[]);
 }
 
-/* LOS TRES MÉTODOS DE PAGO */
 const metodosIniciales=[
 {nombre:"Efectivo",activo:false},
 {nombre:"Tarjeta",activo:false},
@@ -461,9 +571,10 @@ const pagosGuardados=getLS("configPagos",[]);
 
 const pagosActualizados=metodosIniciales.map(metodo=>{
 const existente=pagosGuardados.find(p=>
-String(p.nombre||"").toLowerCase()===metodo.nombre.toLowerCase() ||
-(metodo.nombre==="Tarjeta" && String(p.nombre||"").toLowerCase()==="targeta")
+normalizar(p.nombre)===normalizar(metodo.nombre) ||
+(metodo.nombre==="Tarjeta" && normalizar(p.nombre)==="targeta")
 );
+
 return {
 nombre:metodo.nombre,
 activo:existente?!!existente.activo:false
@@ -489,7 +600,9 @@ const printer=getLS("configImpresora",{});
 const users=getLS("usuariosPOS",[]);
 
 document.getElementById("bizView").innerText=business.nombre||"Campos en blanco";
-document.getElementById("taxView").innerText=tax.activo?`${tax.nombre} ${tax.porcentaje}% activo`:"Desactivado";
+document.getElementById("taxView").innerText=tax.activo
+?`${tax.nombre} ${tax.porcentaje}% activo`
+:"Desactivado";
 
 const activePayments=payments.filter(p=>p.activo).map(p=>p.nombre).join(", ");
 document.getElementById("payView").innerText=activePayments||"Sin métodos activos";
@@ -536,7 +649,9 @@ const reader=new FileReader();
 reader.onload=()=>save(reader.result);
 reader.onerror=()=>alert("No se pudo cargar el logo. Inténtalo de nuevo.");
 reader.readAsDataURL(file);
-}else{save(oldBusiness.logo||"")}
+}else{
+save(oldBusiness.logo||"");
+}
 }
 
 /* IMPUESTO */
@@ -552,10 +667,12 @@ function saveTax(){
 const active=document.getElementById("taxActive").checked;
 const name=document.getElementById("taxName").value.trim();
 const percent=Number(document.getElementById("taxPercent").value||0);
+
 if(active&&(!name||percent<=0)){
 alert("Para activar el impuesto debe llenar nombre y porcentaje");
 return;
 }
+
 setLS("configImpuesto",{activo:active,nombre:name,porcentaje:percent});
 closeModal("taxModal");
 refresh();
@@ -593,7 +710,6 @@ label.append(checkbox,slider);
 row.append(info,label);
 container.appendChild(row);
 });
-
 document.getElementById("payModal").classList.add("active");
 }
 
@@ -635,6 +751,7 @@ alert("Configuración de impresora guardada");
 
 function testPrinter(){
 const printer=getLS("configImpresora",{});
+
 if(!printer.conectada){
 alert("No hay impresora marcada como conectada");
 return;
@@ -643,13 +760,15 @@ return;
 const business=getLS("configNegocio",{});
 const width=printerWidth();
 const w=window.open("","_blank","width=400,height=500");
+
 if(!w){
 alert("Permite las ventanas emergentes para probar la impresión.");
 return;
 }
 
 const logoHTML=business.logo
-?`<img src="${business.logo}" style="max-width:70px;max-height:70px;">`:"";
+?`<img src="${business.logo}" style="max-width:70px;max-height:70px;">`
+:"";
 
 w.document.write(`
 <!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
@@ -682,18 +801,6 @@ return String(value??"").replace(/[&<>"']/g,char=>({
 }
 
 /* USUARIOS Y PERMISOS */
-const permisosSistema=[
-{id:"dashboard",nombre:"Dashboard"},
-{id:"ventas",nombre:"Nueva venta"},
-{id:"productos",nombre:"Productos"},
-{id:"inventario",nombre:"Inventario"},
-{id:"clientes",nombre:"Clientes"},
-{id:"reportes",nombre:"Reportes"},
-{id:"gastos",nombre:"Gastos"},
-{id:"cotizaciones",nombre:"Cotizaciones"},
-{id:"configuracion",nombre:"Configuración"}
-];
-
 function openUsers(){
 userEdit=null;
 clearUser();
@@ -701,19 +808,26 @@ renderUsers();
 document.getElementById("usersModal").classList.add("active");
 }
 
-function renderPerms(selected){
+function renderPerms(selected=[]){
 const container=document.getElementById("permList");
+const permisos = Array.isArray(selected) ? selected : [];
+
 container.innerHTML=permisosSistema.map(perm=>`
 <label class="permission">
-<input type="checkbox" value="${perm.id}" ${selected.includes(perm.id)?"checked":""}>
+<input type="checkbox" value="${perm.id}" ${permisos.includes(perm.id)?"checked":""}>
 ${escapeHTML(perm.nombre)}
 </label>`).join("");
 }
 
 function rolCambiado(){
 const rol=document.getElementById("uRol").value;
+const checks=document.querySelectorAll("#permList input");
+
 if(rol==="Administrador"){
-document.querySelectorAll("#permList input").forEach(input=>input.checked=true);
+checks.forEach(input=>input.checked=true);
+}else if(userEdit===null){
+/* Al crear un usuario de otro rol, se comienza sin permisos. */
+checks.forEach(input=>input.checked=false);
 }
 }
 
@@ -723,62 +837,137 @@ const usuario=document.getElementById("uLogin").value.trim();
 const clave=document.getElementById("uPass").value.trim();
 const rol=document.getElementById("uRol").value;
 
-let permisos=Array.from(document.querySelectorAll("#permList input:checked")).map(input=>input.value);
-
 if(!nombre||!usuario||!clave){
 alert("Complete nombre, usuario y contraseña");
 return;
 }
-if(rol==="Administrador")permisos=permisosSistema.map(p=>p.id);
 
 const users=getLS("usuariosPOS",[]);
-const existe=users.some((u,index)=>u.usuario===usuario&&index!==userEdit);
-if(existe){alert("Ese nombre de usuario ya existe");return}
 
-const newUser={nombre,usuario,clave,rol,permisos};
-if(userEdit===null)users.push(newUser);
-else users[userEdit]=newUser;
+if(!Array.isArray(users)){
+alert("No se pudo leer la lista de usuarios.");
+return;
+}
+
+const existe=users.some((u,index)=>
+normalizar(u.usuario)===normalizar(usuario) && index!==userEdit
+);
+
+if(existe){
+alert("Ese nombre de usuario ya existe");
+return;
+}
+
+/* Solo se guardan los permisos que realmente fueron seleccionados. */
+let permisos=Array.from(
+document.querySelectorAll("#permList input:checked")
+).map(input=>input.value);
+
+/* El administrador siempre tiene todos los permisos. */
+if(rol==="Administrador"){
+permisos=permisosSistema.map(p=>p.id);
+}
+
+/* Conserva los datos anteriores que puedan existir en el registro. */
+const usuarioAnterior=userEdit!==null ? users[userEdit] : null;
+
+const newUser={
+...(usuarioAnterior || {}),
+nombre,
+usuario,
+clave,
+rol,
+permisos
+};
+
+if(userEdit===null){
+users.push(newUser);
+}else{
+users[userEdit]=newUser;
+}
 
 setLS("usuariosPOS",users);
+
+/* Si el usuario editado es el que tiene la sesión abierta,
+   se actualiza también la información de sesión. */
+actualizarSesionSiCorresponde(newUser);
+
 clearUser();
 renderUsers();
 refresh();
-alert("Usuario guardado correctamente");
+
+alert("Usuario guardado correctamente. Sus permisos fueron actualizados.");
+}
+
+function actualizarSesionSiCorresponde(usuario){
+const sesion=leerSesion();
+
+if(
+normalizar(sesion.usuario)===normalizar(usuario.usuario) ||
+normalizar(sesion.nombre)===normalizar(usuario.nombre)
+){
+const nuevaSesion={
+nombre:usuario.nombre,
+usuario:usuario.usuario,
+rol:usuario.rol
+};
+
+setLS("usuarioSesion",nuevaSesion);
+localStorage.setItem("nombreUsuario",usuario.nombre);
+localStorage.setItem("rol",usuario.rol);
+}
 }
 
 function renderUsers(){
 const users=getLS("usuariosPOS",[]);
 const list=document.getElementById("usersList");
+
 if(users.length===0){
 list.innerHTML='<div class="empty-state">No hay usuarios registrados.</div>';
 return;
 }
+
 list.innerHTML="";
+
 users.forEach((user,index)=>{
 const row=document.createElement("div");
 row.className="info-row";
+
 const info=document.createElement("div");
 const nombre=document.createElement("b");
 nombre.textContent=user.nombre||"";
 info.append(nombre,document.createElement("br"));
+
 const cuenta=document.createElement("span");
 cuenta.textContent=`${user.usuario||""} - ${user.rol||""}`;
 info.append(cuenta,document.createElement("br"));
+
 const small=document.createElement("small");
-small.textContent="Funciones: "+((user.permisos||[]).join(", ")||"Sin permisos");
+const nombresPermisos=(user.permisos||[]).map(id=>{
+const permiso=permisosSistema.find(p=>p.id===id);
+return permiso ? permiso.nombre : id;
+});
+
+small.textContent=user.rol==="Administrador"
+?"Funciones: Todas las funciones"
+:"Funciones: "+(nombresPermisos.join(", ")||"Sin permisos");
+
 info.appendChild(small);
 
 const actions=document.createElement("div");
 actions.className="user-actions";
+
 const editButton=document.createElement("button");
 editButton.textContent="Editar";
 editButton.type="button";
 editButton.onclick=()=>editUser(index);
+
 const deleteButton=document.createElement("button");
 deleteButton.className="btn-danger";
 deleteButton.textContent="Eliminar";
 deleteButton.type="button";
 deleteButton.onclick=()=>deleteUser(index);
+
 actions.append(editButton,deleteButton);
 row.append(info,actions);
 list.appendChild(row);
@@ -788,41 +977,87 @@ list.appendChild(row);
 function editUser(index){
 const users=getLS("usuariosPOS",[]);
 const user=users[index];
+
 if(!user)return;
+
 userEdit=index;
+
 document.getElementById("uNombre").value=user.nombre||"";
 document.getElementById("uLogin").value=user.usuario||"";
 document.getElementById("uPass").value=user.clave||"";
 document.getElementById("uRol").value=user.rol||"Cajero";
-renderPerms(user.permisos||[]);
+
+let permisos=Array.isArray(user.permisos)?user.permisos:[];
+
+if(user.rol==="Administrador"){
+permisos=permisosSistema.map(p=>p.id);
+}
+
+renderPerms(permisos);
 }
 
 function deleteUser(index){
-if(!confirm("¿Desea eliminar este usuario?"))return;
 const users=getLS("usuariosPOS",[]);
+const user=users[index];
+
+if(!user)return;
+
+const sesion=leerSesion();
+
+if(
+normalizar(user.usuario)===normalizar(sesion.usuario) ||
+normalizar(user.nombre)===normalizar(sesion.nombre)
+){
+alert("No puedes eliminar el usuario que tiene la sesión iniciada.");
+return;
+}
+
+if(!confirm("¿Desea eliminar este usuario?"))return;
+
 users.splice(index,1);
 setLS("usuariosPOS",users);
+
 if(userEdit===index)clearUser();
+
 renderUsers();
 refresh();
 }
 
 function clearUser(){
 userEdit=null;
+
 document.getElementById("uNombre").value="";
 document.getElementById("uLogin").value="";
 document.getElementById("uPass").value="";
 document.getElementById("uRol").value="Cajero";
+
 renderPerms([]);
 }
 
 function deleteAllUsers(){
 if(!confirm("¿Desea borrar todos los usuarios registrados?"))return;
-setLS("usuariosPOS",[]);
+
+const sesion=leerSesion();
+const users=getLS("usuariosPOS",[]);
+
+/* Evita borrar el usuario que tiene abierta la sesión. */
+const usuariosRestantes=users.filter(user=>
+normalizar(user.usuario)!==normalizar(sesion.usuario)
+);
+
+if(usuariosRestantes.length===users.length && sesion.usuario){
+alert("No se encontró el usuario de la sesión. No se borró ningún usuario.");
+return;
+}
+
+if(!confirm("Se conservará el usuario que tiene la sesión iniciada. ¿Continuar?"))return;
+
+setLS("usuariosPOS",usuariosRestantes);
 clearUser();
 renderUsers();
 refresh();
-alert("Todos los usuarios registrados fueron eliminados.");
+
+alert("Los demás usuarios fueron eliminados.");
 }
 
 /* RESPALDO */
@@ -870,6 +1105,7 @@ const confirmar1=confirm(
 "¿Deseas borrar TODA la información guardada de la aplicación?\n\n"+
 "Se eliminarán compras, inventario, productos, ventas, clientes, gastos, cotizaciones, usuarios y configuraciones."
 );
+
 if(!confirmar1)return;
 
 const confirmar2=confirm(
@@ -877,6 +1113,7 @@ const confirmar2=confirm(
 "La aplicación quedará en blanco. Se intentará conservar la sesión actual para no cerrar sesión.\n\n"+
 "¿Deseas continuar?"
 );
+
 if(!confirmar2)return;
 
 const clavesEliminar=[
@@ -901,7 +1138,8 @@ const clavesEliminar=[
 const clavesProtegidas=new Set([
 "usuarioActualPOS","sesionPOS","sessionPOS","sesionActual","session",
 "token","authToken","accessToken","refreshToken","usuarioLogueado",
-"usuarioActivo","loginPOS","sesionUsuarioPOS"
+"usuarioActivo","loginPOS","sesionUsuarioPOS","usuarioSesion",
+"nombreUsuario","rol","usuario"
 ]);
 
 clavesEliminar.forEach(key=>{
@@ -911,6 +1149,7 @@ if(!clavesProtegidas.has(key))localStorage.removeItem(key);
 const patronesDatos=/(compra|inventario|stock|producto|categoria|venta|cotizacion|factura|devolucion|pedido|cliente|proveedor|gasto|ingreso|impuesto|impresora|pagos|pago|movimiento|historial|reporte|cuenta|abono|caja|arqueo|transaccion|recepcion|respaldo|confignegocio|configuracionpos|configpos|usuariospos|datosiniciales)/i;
 
 const clavesActuales=[];
+
 for(let i=0;i<localStorage.length;i++){
 const key=localStorage.key(i);
 if(key)clavesActuales.push(key);
@@ -925,18 +1164,45 @@ localStorage.removeItem(key);
 initConfig();
 refresh();
 closeMenu();
-document.querySelectorAll(".modal").forEach(modal=>modal.classList.remove("active"));
+
+document.querySelectorAll(".modal").forEach(modal=>
+modal.classList.remove("active")
+);
 
 alert(
 "La información local de la aplicación fue borrada.\n\n"+
 "Compras, inventario, productos, ventas y configuraciones quedaron vacíos. No se ha ordenado cerrar la sesión."
 );
+
 location.reload();
 }
 
-/* INICIO */
+/* ==========================================
+   INICIO Y PROTECCIÓN DE ESTA PÁGINA
+========================================== */
+
 initConfig();
+
+/* Comprobar que el usuario tenga permiso para Configuración. */
+if(verificarAcceso("configuracion.html")){
 refresh();
+aplicarRestriccionesMenu();
+}
+
+/* Actualizar permisos si se cambia de usuario o pestaña. */
+window.addEventListener("pageshow",()=>{
+if(verificarAcceso(paginaActual())){
+aplicarRestriccionesMenu();
+}
+});
+
+window.addEventListener("storage",event=>{
+if(event.key==="usuariosPOS" || event.key==="usuarioSesion"){
+if(verificarAcceso(paginaActual())){
+aplicarRestriccionesMenu();
+}
+}
+});
 </script>
 </body>
 </html>
