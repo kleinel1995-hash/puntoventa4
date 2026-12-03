@@ -335,13 +335,13 @@ function alerta(mensaje,tipo="info",titulo=""){
 }
 function confirmarAlerta(titulo,texto,confirmar="Sí, continuar",color="#0b7cff"){
  return Swal.fire({
-  title:titulo,text: texto,icon:"warning",showCancelButton:true,
+  title:titulo,text:texto,icon:"warning",showCancelButton:true,
   confirmButtonText:confirmar,cancelButtonText:"Cancelar",
   confirmButtonColor:color,cancelButtonColor:"#64748b",reverseButtons:true
  });
 }
 
-/* CERRAR SESIÓN: REDIRIGE DIRECTAMENTE A INDEX.HTML */
+/* CERRAR SESIÓN */
 async function cerrarSesionMenu(){
  const ventas=leerLS("ventasPOS");
  const cantidadVentas=ventas.length;
@@ -387,16 +387,23 @@ async function cerrarSesionMenu(){
 
  detenerCamara();
 
- /* IMPORTANTE: NO LLAMAR cerrarSesionPOS()
-    porque esa función puede redirigir a login.html. */
+ /* Eliminar únicamente los datos de sesión.
+    Las ventas, productos e inventario permanecen guardados. */
+ [
+  "usuarioActualPOS",
+  "sesionPOS",
+  "usuarioSesion",
+  "nombreUsuario"
+ ].forEach(k=>localStorage.removeItem(k));
 
- localStorage.removeItem("usuarioActualPOS");
- localStorage.removeItem("sesionPOS");
- localStorage.removeItem("usuarioSesion");
- localStorage.removeItem("nombreUsuario");
+ [
+  "usuarioActualPOS",
+  "sesionPOS",
+  "usuarioSesion",
+  "nombreUsuario"
+ ].forEach(k=>sessionStorage.removeItem(k));
 
- sessionStorage.clear();
-
+ /* Evitar regresar a la pantalla protegida con el botón Atrás. */
  window.location.replace("index.html");
 }
 
