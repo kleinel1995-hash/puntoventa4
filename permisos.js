@@ -2,101 +2,112 @@
 
 (function(){
 
-    const permisosPorPagina = {
-        "dashboard.html": "dashboard",
-        "nueva_venta.html": "ventas",
-        "index.html": "ventas",
-        "productos.html": "productos",
-        "inventario.html": "inventario",
-        "clientes.html": "clientes",
-        "ventas.html": "ventas",
-        "cotizaciones.html": "cotizaciones",
-        "reportes.html": "reportes",
-        "gastos.html": "gastos",
-        "configuracion.html": "configuracion"
-    };
-
     const permisosTodos = [
-        "dashboard",
-        "ventas",
-        "productos",
-        "inventario",
-        "clientes",
-        "reportes",
-        "gastos",
-        "cotizaciones",
-        "configuracion"
+        "dashboard","ventas","productos","inventario","clientes",
+        "reportes","gastos","cotizaciones","configuracion"
     ];
 
-    function getLS(key, def){
+    const paginas = {
+        "dashboard.html":"dashboard",
+        "nueva_venta.html":"ventas",
+        "index.html":"ventas",
+        "productos.html":"productos",
+        "inventario.html":"inventario",
+        "clientes.html":"clientes",
+        "ventas.html":"ventas",
+        "cotizaciones.html":"cotizaciones",
+        "reportes.html":"reportes",
+        "gastos.html":"gastos",
+        "configuracion.html":"configuracion"
+    };
+
+    const rutas = {
+        dashboard:"dashboard.html",
+        ventas:"nueva_venta.html",
+        productos:"productos.html",
+        inventario:"inventario.html",
+        clientes:"clientes.html",
+        reportes:"reportes.html",
+        gastos:"gastos.html",
+        cotizaciones:"cotizaciones.html",
+        configuracion:"configuracion.html"
+    };
+
+    function leer(key, defecto){
         try{
-            const valor = localStorage.getItem(key);
-            return valor === null ? def : (JSON.parse(valor) ?? def);
+            return JSON.parse(localStorage.getItem(key)) ?? defecto;
         }catch(e){
-            return def;
+            return defecto;
         }
     }
 
-    function cerrarSesion(){
+    function salir(){
         localStorage.removeItem("usuarioActualPOS");
         localStorage.removeItem("sesionPOS");
         location.replace("login.html");
     }
 
-    const sesion = getLS("usuarioActualPOS", null);
+    let sesion = leer("usuarioActualPOS", null);
 
-    // Si no hay sesión, regresar al login.
     if(!sesion || !sesion.usuario){
-        cerrarSesion();
+        salir();
         return;
     }
 
-    let permisos = Array.isArray(sesion.permisos)
-        ? sesion.permisos
+    // Consultar los permisos más recientes del usuario.
+    const usuarios = leer("usuariosPOS", []);
+    const usuarioActual = usuarios.find(u =>
+        String(u.usuario || "").toLowerCase() ===
+        String(sesion.usuario).toLowerCase()
+    );
+
+    // Si el administrador eliminó la cuenta, cerrar la sesión.
+    if(!usuarioActual){
+        alert("Esta cuenta ya no está registrada.");
+        salir();
+        return;
+    }
+
+    // Usar siempre el rol y los permisos actuales.
+    sesion.nombre = usuarioActual.nombre || sesion.nombre;
+    sesion.rol = usuarioActual.rol || "Cajero";
+
+    let permisos = Array.isArray(usuarioActual.permisos)
+        ? usuarioActual.permisos.filter(p => permisosTodos.includes(p))
         : [];
 
-    // Administrador tiene todos los permisos.
     if(sesion.rol === "Administrador"){
         permisos = [...permisosTodos];
     }
 
+    sesion.permisos = permisos;
+
+    localStorage.setItem("usuarioActualPOS", JSON.stringify(sesion));
+    localStorage.setItem("sesionPOS", JSON.stringify(sesion));
+
     const archivo = location.pathname.split("/").pop().toLowerCase();
-    const permisoNecesario = permisosPorPagina[archivo];
+    const requerido = paginas[archivo];
 
-    // Si la página requiere permiso y el usuario no lo tiene, bloquear.
-    if(permisoNecesario && !permisos.includes(permisoNecesario)){
-        const paginaPermitida = permisosTodos.find(p => permisos.includes(p));
-
-        const rutas = {
-            dashboard:"dashboard.html",
-            ventas:"nueva_venta.html",
-            productos:"productos.html",
-            inventario:"inventario.html",
-            clientes:"clientes.html",
-            reportes:"reportes.html",
-            gastos:"gastos.html",
-            cotizaciones:"cotizaciones.html",
-            configuracion:"configuracion.html"
-        };
+    if(requerido && !permisos.includes(requerido)){
+        const primera = permisosTodos.find(p => permisos.includes(p));
 
         alert("Acceso denegado. No tienes permiso para entrar en esta sección.");
 
-        if(paginaPermitida && rutas[paginaPermitida]){
-            location.replace(rutas[paginaPermitida]);
+        if(primera && rutas[primera]){
+            location.replace(rutas[primera]);
         }else{
-            cerrarSesion();
+            salir();
         }
         return;
     }
 
-    // Actualizar permisos de la sesión en memoria.
-    sesion.permisos = permisos;
-    localStorage.setItem("usuarioActualPOS", JSON.stringify(sesion));
+    function aplicarMenu(){
 
-    // Ocultar los enlaces del menú que no están autorizados.
-    function aplicarPermisosMenu(){
         document.querySelectorAll(".menu-item").forEach(item => {
-            const texto = (item.innerText || "").trim().toLowerCase();
+
+            const texto = (item.innerText || "")
+                .trim()
+                .toLowerCase();
 
             const equivalencias = {
                 "nueva venta":"ventas",
@@ -119,32 +130,26 @@
             }
         });
 
-        // Ocultar elementos de menú que enlacen directamente a páginas.
-        document.querySelectorAll("a[href], [onclick]").forEach(elemento => {
-            const destino = elemento.getAttribute("href") ||
-                (elemento.getAttribute("onclick") || "");
+        document.querySelectorAll("a[href]").forEach(enlace => {
+            const destino = (enlace.getAttribute("href") || "")
+                .split("/")
+                .pop()
+                .toLowerCase();
 
-            const archivoDestino = Object.keys(permisosPorPagina).find(nombre =>
-                destino.toLowerCase().includes(nombre)
-            );
+            const permiso = paginas[destino];
 
-            if(archivoDestino){
-                const permiso = permisosPorPagina[archivoDestino];
-
-                if(!permisos.includes(permiso)){
-                    elemento.style.display = "none";
-                }
+            if(permiso && !permisos.includes(permiso)){
+                enlace.style.display = "none";
             }
         });
     }
 
     if(document.readyState === "loading"){
-        document.addEventListener("DOMContentLoaded", aplicarPermisosMenu);
+        document.addEventListener("DOMContentLoaded", aplicarMenu);
     }else{
-        aplicarPermisosMenu();
+        aplicarMenu();
     }
 
-    // Función disponible para cerrar sesión desde el menú.
-    window.cerrarSesionPOS = cerrarSesion;
+    window.cerrarSesionPOS = salir;
 
 })();
