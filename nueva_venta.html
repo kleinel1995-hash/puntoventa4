@@ -780,11 +780,29 @@ function filtrarProductos(){
 }
 
 /* CARRITO */
+
+/* SUBTOTAL: VALOR DE LOS PRODUCTOS A PRECIO NORMAL */
 function subtotal(){
- return carrito.reduce((s,p)=>s+Number(p.precio||0)*Number(p.cantidad||0),0);
+ return carrito.reduce((s,p)=>
+  s+Number(p.precioOriginal??p.precio??0)*Number(p.cantidad||0),0
+ );
 }
 
-function total(){return subtotal()}
+/* DESCUENTO: DIFERENCIA ENTRE PRECIO NORMAL Y MAYORISTA */
+function descuento(){
+ return carrito.reduce((s,p)=>{
+  const normal=Number(p.precioOriginal??p.precio??0);
+  const actual=Number(p.precio??0);
+  const cantidad=Number(p.cantidad||0);
+
+  return s+Math.max(0,normal-actual)*cantidad;
+ },0);
+}
+
+/* TOTAL: SUBTOTAL MENOS DESCUENTO */
+function total(){
+ return Math.max(0,subtotal()-descuento());
+}
 
 function guardarCarrito(){
  try{
@@ -938,6 +956,7 @@ function pintarCarrito(){
 
  $("cartCount").textContent=cantidad;
  $("subtotal").textContent=dinero(subtotal());
+ $("descuento").textContent=dinero(descuento());
  $("total").textContent=dinero(total());
 
  document.querySelector(".pay").innerHTML='<i class="fa-solid fa-cart-shopping"></i> Cobrar '+dinero(total());
@@ -1342,7 +1361,7 @@ async function confirmarPago(){
    cliente:"Consumidor final",
    productos:productosVendidos,
    subtotal:subtotal(),
-   descuento:0,
+   descuento:descuento(),
    total:t,
    pagado:recibido,
    devuelta:recibido-t,
@@ -1397,6 +1416,7 @@ async function guardarCotizacion(){
   fecha:new Date().toLocaleDateString("es-DO"),
   productos:carrito.map(x=>({...x})),
   subtotal:subtotal(),
+  descuento:descuento(),
   total:total(),
   estado:"Cotización"
  });
@@ -1537,7 +1557,7 @@ function procesarCodigoEscaneado(codigo){
 
  procesandoCodigo=true;
  ultimoCodigoEscaneado=codigo;
- ultimoMomentoEscaneo=ahora;
+ ultimoMomentoEscaneado=ahora;
 
  const producto=productos.find(p=>
   obtenerCodigoProducto(p).some(c=>normalizarCodigo(c)===codigo)
