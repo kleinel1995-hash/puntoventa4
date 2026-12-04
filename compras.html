@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -8,8 +7,6 @@
 <title>Registrar compra</title>
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-
-<!-- SWEETALERT2 -->
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <style>
@@ -89,6 +86,54 @@ main{flex:1;min-width:0;padding:25px}
  border-color:var(--azul);box-shadow:0 0 0 3px #0b7cff15
 }
 
+/* BUSCADOR DE PRODUCTOS */
+.product-search{position:relative}
+.search-input-wrap{position:relative}
+.search-input-wrap input{padding-left:43px;padding-right:42px}
+.search-input-wrap .search-icon{
+ position:absolute;left:15px;top:50%;
+ transform:translateY(-50%);color:var(--gris)
+}
+.search-input-wrap .clear-search{
+ position:absolute;right:12px;top:50%;transform:translateY(-50%);
+ border:0;background:transparent;color:var(--gris);
+ padding:7px;display:none
+}
+.search-results{
+ position:absolute;top:calc(100% + 6px);left:0;right:0;
+ background:white;border:1px solid var(--linea);
+ border-radius:13px;box-shadow:0 12px 28px #0f172a18;
+ max-height:280px;overflow-y:auto;z-index:50;display:none
+}
+.search-results.show{display:block}
+.search-result{
+ width:100%;border:0;background:white;text-align:left;
+ padding:13px 14px;display:flex;justify-content:space-between;
+ align-items:center;gap:12px;border-bottom:1px solid #f1f5f9
+}
+.search-result:last-child{border-bottom:0}
+.search-result:hover{background:#eff6ff}
+.search-result-info{min-width:0}
+.search-result-info strong{
+ display:block;font-size:14px;overflow-wrap:anywhere
+}
+.search-result-info small{
+ display:block;color:var(--gris);font-size:12px;margin-top:5px
+}
+.search-result-price{
+ color:var(--azul);font-weight:bold;font-size:13px;white-space:nowrap
+}
+.no-results{
+ padding:18px;text-align:center;color:var(--gris);font-size:13px
+}
+.selected-product{
+ display:none;margin-top:9px;padding:10px 12px;
+ background:#eff6ff;border:1px solid #bfdbfe;
+ border-radius:10px;font-size:13px;color:#1d4ed8
+}
+.selected-product.show{display:flex;align-items:center;gap:8px}
+.selected-product i{color:var(--verde)}
+
 .product-info{
  background:#f8fafc;border:1px solid var(--linea);
  border-radius:14px;padding:15px;margin:4px 0 18px;display:none
@@ -134,7 +179,6 @@ main{flex:1;min-width:0;padding:25px}
 .empty{padding:28px 12px;text-align:center;color:var(--gris);font-size:14px}
 .empty i{font-size:28px;display:block;margin-bottom:10px}
 
-/* SweetAlert2 */
 .swal2-popup{
  border-radius:20px!important;
  font-family:Arial,sans-serif!important;
@@ -220,7 +264,7 @@ main{flex:1;min-width:0;padding:25px}
  <main>
   <div class="page-title">
    <h2>Entrada de mercancía</h2>
-   <p>Selecciona un producto existente y escribe la cantidad que compraste. El sistema actualizará sus existencias automáticamente.</p>
+   <p>Busca un producto existente y escribe la cantidad que compraste. El sistema actualizará sus existencias automáticamente.</p>
   </div>
 
   <div class="grid">
@@ -228,10 +272,31 @@ main{flex:1;min-width:0;padding:25px}
     <h3><i class="fa-solid fa-cart-plus blue"></i> Datos de la compra</h3>
 
     <div class="field">
-     <label for="producto">Producto existente</label>
-     <select id="producto" onchange="seleccionarProducto()">
-      <option value="">Selecciona un producto...</option>
-     </select>
+     <label for="buscarProducto">Buscar producto existente</label>
+
+     <div class="product-search">
+      <div class="search-input-wrap">
+       <i class="fa-solid fa-magnifying-glass search-icon"></i>
+       <input
+        type="search"
+        id="buscarProducto"
+        placeholder="Escribe el nombre o código..."
+        autocomplete="off"
+        oninput="buscarProductos()"
+        onfocus="buscarProductos()"
+       >
+       <button type="button" class="clear-search" id="limpiarBusqueda" onclick="limpiarProducto()" aria-label="Limpiar búsqueda">
+        <i class="fa-solid fa-xmark"></i>
+       </button>
+      </div>
+
+      <div class="search-results" id="resultadosProductos"></div>
+     </div>
+
+     <div class="selected-product" id="productoSeleccionado">
+      <i class="fa-solid fa-circle-check"></i>
+      <span id="productoSeleccionadoTexto">Producto seleccionado</span>
+     </div>
     </div>
 
     <div id="productoInfo" class="product-info">
@@ -314,41 +379,20 @@ const alerta = Swal.mixin({
  confirmButtonColor:"#0b7cff",
  cancelButtonColor:"#64748b",
  buttonsStyling:true,
- customClass:{
-  popup:"swal2-popup"
- }
+ customClass:{popup:"swal2-popup"}
 });
 
 function alertaExito(titulo,mensaje){
- return alerta.fire({
-  icon:"success",
-  title:titulo,
-  text:mensaje
- });
+ return alerta.fire({icon:"success",title:titulo,text:mensaje});
 }
-
 function alertaError(titulo,mensaje){
- return alerta.fire({
-  icon:"error",
-  title:titulo,
-  text:mensaje
- });
+ return alerta.fire({icon:"error",title:titulo,text:mensaje});
 }
-
 function alertaInfo(titulo,mensaje){
- return alerta.fire({
-  icon:"info",
-  title:titulo,
-  text:mensaje
- });
+ return alerta.fire({icon:"info",title:titulo,text:mensaje});
 }
-
 function alertaAdvertencia(titulo,mensaje){
- return alerta.fire({
-  icon:"warning",
-  title:titulo,
-  text:mensaje
- });
+ return alerta.fire({icon:"warning",title:titulo,text:mensaje});
 }
 
 /* =====================================
@@ -360,6 +404,7 @@ const COMPRAS_KEY = "comprasPOS";
 
 let productos = [];
 let compras = [];
+let productoSeleccionadoIndice = null;
 
 const $ = id => document.getElementById(id);
 
@@ -417,9 +462,7 @@ function toggleMenu(forzar) {
 }
 
 window.addEventListener("resize", () => {
- if (window.innerWidth > 700) {
-  toggleMenu(false);
- }
+ if (window.innerWidth > 700) toggleMenu(false);
 });
 
 /* =====================================
@@ -429,47 +472,129 @@ window.addEventListener("resize", () => {
 function cargarProductos() {
  productos = leerArray(PRODUCTOS_KEY);
 
- const select = $("producto");
- const anterior = select.value;
-
- select.innerHTML = '<option value="">Selecciona un producto...</option>';
-
- productos.forEach((producto, indice) => {
-  const opcion = document.createElement("option");
-  opcion.value = String(indice);
-
-  opcion.textContent =
-   (producto.nombre || "Producto sin nombre") +
-   (producto.codigo ? " · " + producto.codigo : "");
-
-  select.appendChild(opcion);
- });
-
- if (anterior !== "" && productos[Number(anterior)]) {
-  select.value = anterior;
+ // Si el producto seleccionado sigue existiendo, actualizar sus datos.
+ if (
+  productoSeleccionadoIndice !== null &&
+  !productos[productoSeleccionadoIndice]
+ ) {
+  limpiarProducto();
  }
 
- seleccionarProducto();
+}
+
+/* =====================================
+   BUSCAR PRODUCTOS
+===================================== */
+
+function buscarProductos() {
+ const texto = $("buscarProducto").value.trim().toLowerCase();
+ const resultados = $("resultadosProductos");
+
+ $("limpiarBusqueda").style.display =
+  $("buscarProducto").value ? "block" : "none";
+
+ productos = leerArray(PRODUCTOS_KEY);
+
+ let encontrados = productos
+  .map((producto,indice) => ({producto,indice}))
+  .filter(({producto}) => {
+   const nombre = String(producto.nombre || "").toLowerCase();
+   const codigo = String(producto.codigo || "").toLowerCase();
+   const departamento = String(producto.departamento || "").toLowerCase();
+
+   return !texto ||
+    nombre.includes(texto) ||
+    codigo.includes(texto) ||
+    departamento.includes(texto);
+  });
+
+ if (!encontrados.length) {
+  resultados.innerHTML = `
+   <div class="no-results">
+    <i class="fa-solid fa-box-open"></i><br><br>
+    No se encontraron productos.<br>
+    <small>Verifica el nombre o código del artículo.</small>
+   </div>
+  `;
+  resultados.classList.add("show");
+  return;
+ }
+
+ resultados.innerHTML = encontrados.slice(0,30).map(({producto,indice}) => `
+  <button type="button" class="search-result"
+   onclick="seleccionarProducto(${indice})">
+   <div class="search-result-info">
+    <strong>${escapar(producto.nombre || "Producto sin nombre")}</strong>
+    <small>
+     ${escapar(producto.codigo || "Sin código")}
+     ${producto.departamento ? " · " + escapar(producto.departamento) : ""}
+    </small>
+   </div>
+   <span class="search-result-price">${dinero(producto.costo)}</span>
+  </button>
+ `).join("");
+
+ resultados.classList.add("show");
+}
+
+/* =====================================
+   LIMPIAR PRODUCTO SELECCIONADO
+===================================== */
+
+function limpiarProducto() {
+ productoSeleccionadoIndice = null;
+
+ $("buscarProducto").value = "";
+ $("limpiarBusqueda").style.display = "none";
+ $("resultadosProductos").classList.remove("show");
+ $("resultadosProductos").innerHTML = "";
+
+ $("productoSeleccionado").classList.remove("show");
+ $("productoInfo").classList.remove("show");
+
+ $("cantidad").value = "";
+ $("totalCompra").textContent = dinero(0);
 }
 
 /* =====================================
    SELECCIONAR PRODUCTO
 ===================================== */
 
-function seleccionarProducto() {
- const valor = $("producto").value;
- const info = $("productoInfo");
+function seleccionarProducto(indice) {
 
- if (valor === "" || !productos[Number(valor)]) {
-  info.classList.remove("show");
-  $("totalCompra").textContent = dinero(0);
+ // Si se llama sin índice, cerrar el buscador.
+ if (typeof indice !== "number") {
+  $("resultadosProductos").classList.remove("show");
   return;
  }
 
- const producto = productos[Number(valor)];
- const stock = Math.max(0, Number(producto.stock) || 0);
+ productos = leerArray(PRODUCTOS_KEY);
 
- info.classList.add("show");
+ const producto = productos[indice];
+
+ if (!producto) {
+  limpiarProducto();
+  alertaError("Producto no encontrado","Actualiza la lista e inténtalo nuevamente.");
+  return;
+ }
+
+ productoSeleccionadoIndice = indice;
+
+ $("buscarProducto").value = producto.nombre || "Producto";
+ $("limpiarBusqueda").style.display = "block";
+
+ $("resultadosProductos").classList.remove("show");
+ $("resultadosProductos").innerHTML = "";
+
+ $("productoSeleccionadoTexto").textContent =
+  (producto.nombre || "Producto") +
+  (producto.codigo ? " · Código: " + producto.codigo : "");
+
+ $("productoSeleccionado").classList.add("show");
+
+ const stock = Math.max(0,Number(producto.stock) || 0);
+
+ $("productoInfo").classList.add("show");
 
  $("productoNombre").textContent = producto.nombre || "Producto";
  $("productoDepartamento").textContent = producto.departamento || "-";
@@ -482,12 +607,27 @@ function seleccionarProducto() {
 }
 
 /* =====================================
+   CERRAR RESULTADOS AL TOCAR FUERA
+===================================== */
+
+document.addEventListener("click",evento => {
+ const buscador = document.querySelector(".product-search");
+
+ if (buscador && !buscador.contains(evento.target)) {
+  $("resultadosProductos").classList.remove("show");
+ }
+});
+
+/* =====================================
    CALCULAR TOTAL
 ===================================== */
 
 function calcularTotal() {
- const indice = $("producto").value;
- const producto = indice !== "" ? productos[Number(indice)] : null;
+ const producto =
+  productoSeleccionadoIndice !== null
+   ? productos[productoSeleccionadoIndice]
+   : null;
+
  const cantidad = Number($("cantidad").value) || 0;
  const costo = Number(producto?.costo) || 0;
 
@@ -510,17 +650,18 @@ function crearId() {
 
 async function registrarCompra() {
 
- const valor = $("producto").value;
-
- if (valor === "" || !productos[Number(valor)]) {
+ if (
+  productoSeleccionadoIndice === null ||
+  !productos[productoSeleccionadoIndice]
+ ) {
   alertaAdvertencia(
    "Selecciona un producto",
-   "Primero elige un producto de la lista."
+   "Escribe el nombre o código y selecciona un artículo de la lista."
   );
   return;
  }
 
- const indice = Number(valor);
+ const indice = productoSeleccionadoIndice;
  const producto = productos[indice];
  const cantidad = Number($("cantidad").value);
 
@@ -536,10 +677,7 @@ async function registrarCompra() {
  const nuevoStock = stockActual + cantidad;
 
  if (!Number.isSafeInteger(nuevoStock)) {
-  alertaError(
-   "Cantidad demasiado alta",
-   "Revisa la cantidad ingresada."
-  );
+  alertaError("Cantidad demasiado alta","Revisa la cantidad ingresada.");
   return;
  }
 
@@ -617,6 +755,7 @@ async function registrarCompra() {
 
  $("cantidad").value = "";
 
+ limpiarProducto();
  cargarProductos();
  cargarHistorial();
 
@@ -703,6 +842,10 @@ function cargarHistorial() {
 window.addEventListener("storage",evento => {
  if(evento.key === PRODUCTOS_KEY){
   cargarProductos();
+
+  if(productoSeleccionadoIndice !== null){
+   seleccionarProducto(productoSeleccionadoIndice);
+  }
  }
 
  if(evento.key === COMPRAS_KEY){
