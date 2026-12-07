@@ -29,6 +29,19 @@
 
 body{background:var(--fondo);color:var(--texto);overflow:hidden}
 
+/* ALERTAS VISIBLES SOBRE LOS MODALES */
+.swal2-container{
+ z-index:99999!important;
+ padding:12px!important;
+}
+.swal2-popup{
+ max-width:calc(100vw - 24px)!important;
+ border-radius:18px!important;
+}
+.swal2-html-container{
+ overflow-wrap:anywhere!important;
+}
+
 /* HEADER */
 .header{
  position:fixed;top:0;left:0;right:0;height:75px;
@@ -312,7 +325,6 @@ body{background:var(--fondo);color:var(--texto);overflow:hidden}
   color:#172033;background:#fff;border-bottom:1px solid #e5e7eb
  }
 
- /* LISTA HORIZONTAL DE PRODUCTOS */
  body.modo-productos .products{
   display:flex;flex-direction:column;gap:0;
   padding:0 15px 30px;background:#fff
@@ -375,6 +387,24 @@ body{background:var(--fondo);color:var(--texto);overflow:hidden}
  .solo-movil{display:block}
  #scanner{min-height:160px;max-height:230px}
  #scanner::after{height:55px}
+
+ /* ALERTAS EN PANTALLAS PEQUEÑAS */
+ .swal2-container{
+  padding:10px!important;
+  align-items:center!important;
+ }
+ .swal2-popup{
+  width:100%!important;
+  max-width:360px!important;
+  padding:20px 16px!important;
+  font-size:14px!important;
+ }
+ .swal2-title{font-size:21px!important}
+ .swal2-html-container{font-size:14px!important}
+ .swal2-actions button{
+  min-height:44px!important;
+  font-size:14px!important;
+ }
 }
 
 /* TELÉFONOS PEQUEÑOS */
@@ -597,7 +627,9 @@ function alerta(mensaje,tipo="info",titulo=""){
   title:titulo||(tipo==="success"?"¡Correcto!":tipo==="error"?"Atención":tipo==="warning"?"Advertencia":"Información"),
   text:mensaje,
   confirmButtonText:"Aceptar",
-  confirmButtonColor:"#0b7cff"
+  confirmButtonColor:"#0b7cff",
+  heightAuto:false,
+  scrollbarPadding:false
  });
 }
 
@@ -613,7 +645,9 @@ function confirmarAlerta(titulo,texto,confirmar="Sí, continuar",color="#0b7cff"
   cancelButtonText:"Cancelar",
   confirmButtonColor:color,
   cancelButtonColor:"#64748b",
-  reverseButtons:true
+  reverseButtons:true,
+  heightAuto:false,
+  scrollbarPadding:false
  });
 }
 
@@ -703,7 +737,9 @@ async function cerrarSesionMenu(){
    cancelButtonText:"Seguir trabajando",
    confirmButtonColor:"#0b7cff",
    cancelButtonColor:"#64748b",
-   reverseButtons:true
+   reverseButtons:true,
+   heightAuto:false,
+   scrollbarPadding:false
   });
  }else{
   resultado={isConfirmed:window.confirm("Total vendido: "+dinero(totalVendido)+"\nVentas: "+cantidadVentas+"\n\n¿Cerrar sesión?")};
@@ -780,26 +816,21 @@ function filtrarProductos(){
 }
 
 /* CARRITO */
-
-/* SUBTOTAL: VALOR DE LOS PRODUCTOS A PRECIO NORMAL */
 function subtotal(){
  return carrito.reduce((s,p)=>
   s+Number(p.precioOriginal??p.precio??0)*Number(p.cantidad||0),0
  );
 }
 
-/* DESCUENTO: DIFERENCIA ENTRE PRECIO NORMAL Y MAYORISTA */
 function descuento(){
  return carrito.reduce((s,p)=>{
   const normal=Number(p.precioOriginal??p.precio??0);
   const actual=Number(p.precio??0);
   const cantidad=Number(p.cantidad||0);
-
   return s+Math.max(0,normal-actual)*cantidad;
  },0);
 }
 
-/* TOTAL: SUBTOTAL MENOS DESCUENTO */
 function total(){
  return Math.max(0,subtotal()-descuento());
 }
@@ -1255,6 +1286,17 @@ function imprimirTicket(venta){
 }
 
 /* PAGOS */
+function actualizarDevuelta(){
+
+ const recibido=Number($("montoPago").value||0);
+ const importe=total();
+ const diferencia=recibido-importe;
+
+ $("devuelta").value=dinero(Math.max(0,diferencia));
+
+ $("alertaPago").style.display=diferencia<0?"block":"none";
+}
+
 function abrirModalPago(){
 
  if(!carrito.length){
@@ -1262,13 +1304,20 @@ function abrirModalPago(){
   return;
  }
 
- $("totalCobro").value=dinero(total());
- $("montoPago").value="";
+ const importe=total();
+
+ $("totalCobro").value=dinero(importe);
+
+ /* AUTOMÁTICAMENTE COLOCA EL TOTAL EN EL CAMPO */
+ $("montoPago").value=importe.toFixed(2);
+
  $("devuelta").value=dinero(0);
  $("alertaPago").style.display="none";
 
  $("modalPago").classList.add("active");
+
  controlarPago();
+ actualizarDevuelta();
 }
 
 function cerrarModalPago(){
@@ -1284,18 +1333,23 @@ function controlarPago(){
  $("campoDevuelta").style.display=sinMonto?"none":"block";
 
  if(sinMonto){
-  $("montoPago").value=total();
+  $("montoPago").value=total().toFixed(2);
   $("devuelta").value=dinero(0);
   $("alertaPago").style.display="none";
+ }else{
+  if(!$("montoPago").value||Number($("montoPago").value)<=0){
+   $("montoPago").value=total().toFixed(2);
+  }
+  actualizarDevuelta();
  }
 }
 
-$("metodoPago").addEventListener("change",controlarPago);
+$("metodoPago").addEventListener("change",()=>{
+ controlarPago();
+});
 
 $("montoPago").addEventListener("input",()=>{
- const d=Number($("montoPago").value||0)-total();
- $("devuelta").value=dinero(Math.max(0,d));
- $("alertaPago").style.display=d<0?"block":"none";
+ actualizarDevuelta();
 });
 
 /* REGISTRAR VENTA */
@@ -1557,7 +1611,7 @@ function procesarCodigoEscaneado(codigo){
 
  procesandoCodigo=true;
  ultimoCodigoEscaneado=codigo;
- ultimoMomentoEscaneado=ahora;
+ ultimoMomentoEscaneo=ahora;
 
  const producto=productos.find(p=>
   obtenerCodigoProducto(p).some(c=>normalizarCodigo(c)===codigo)
