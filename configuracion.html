@@ -120,6 +120,7 @@ body{background:var(--fondo);color:var(--texto);min-height:100vh}
 }
 </style>
 </head>
+
 <body>
 
 <header class="header">
@@ -150,6 +151,7 @@ body{background:var(--fondo);color:var(--texto);min-height:100vh}
 <div class="panel">
 <h2>Configuración general</h2>
 <p class="sub">Datos para facturas, cotizaciones, impuestos, métodos de pago e impresora.</p>
+
 <div class="settings-grid">
 
 <div class="setting-card" onclick="openBusiness()">
@@ -304,16 +306,13 @@ body{background:var(--fondo);color:var(--texto);min-height:100vh}
 
 <script src="supabase-config.js"></script>
 <script src="supabase-sync.js"></script>
+
 <script>
 "use strict";
 
-let userEdit = null;
+let userEdit=null;
 
-/* ==========================================
-   PERMISOS DEL SISTEMA
-========================================== */
-
-const permisosSistema = [
+const permisosSistema=[
 {id:"dashboard",nombre:"Dashboard"},
 {id:"ventas",nombre:"Nueva venta"},
 {id:"productos",nombre:"Productos"},
@@ -325,7 +324,7 @@ const permisosSistema = [
 {id:"configuracion",nombre:"Configuración"}
 ];
 
-const paginasPOS = {
+const paginasPOS={
 "nueva_venta.html":"ventas",
 "dashboard.html":"dashboard",
 "productos.html":"productos",
@@ -339,189 +338,8 @@ const paginasPOS = {
 };
 
 function normalizar(valor){
-return String(valor || "").trim().toLowerCase();
+return String(valor||"").trim().toLowerCase();
 }
-
-function leerSesion(){
-const posibles = [
-"usuarioSesion",
-"usuarioActualPOS",
-"sesionPOS",
-"sesionActual",
-"currentUser",
-"usuarioLogueado"
-];
-
-for(const key of posibles){
-const dato = getLS(key,null);
-
-if(dato && typeof dato === "object"){
-return {
-nombre:dato.nombre || dato.name || dato.nombreUsuario || "",
-usuario:dato.usuario || dato.username || dato.login || "",
-rol:dato.rol || dato.role || ""
-};
-}
-
-if(typeof dato === "string" && dato.trim()){
-return {nombre:dato,usuario:dato,rol:""};
-}
-}
-
-return {
-nombre:localStorage.getItem("nombreUsuario") || "",
-usuario:localStorage.getItem("usuario") || "",
-rol:localStorage.getItem("rol") || ""
-};
-}
-
-function obtenerUsuarioSesion(){
-const sesion = leerSesion();
-const usuarios = getLS("usuariosPOS",[]);
-
-if(!Array.isArray(usuarios))return null;
-
-return usuarios.find(user=>{
-return (
-(sesion.usuario && normalizar(user.usuario)===normalizar(sesion.usuario)) ||
-(sesion.nombre && normalizar(user.nombre)===normalizar(sesion.nombre))
-);
-}) || null;
-}
-
-function esAdministrador(){
-const sesion = leerSesion();
-const usuario = obtenerUsuarioSesion();
-const rol = normalizar(usuario?.rol || sesion.rol);
-
-return rol==="administrador" || rol==="admin";
-}
-
-function obtenerPermisosActuales(){
-if(esAdministrador()){
-return permisosSistema.map(p=>p.id);
-}
-
-const usuario = obtenerUsuarioSesion();
-
-if(!usuario || !Array.isArray(usuario.permisos)){
-return [];
-}
-
-return usuario.permisos;
-}
-
-function tienePermiso(permiso){
-if(esAdministrador())return true;
-return obtenerPermisosActuales().includes(permiso);
-}
-
-function paginaActual(){
-const archivo = location.pathname.split("/").pop().toLowerCase();
-return archivo || "configuracion.html";
-}
-
-function verificarAcceso(pagina){
-const sesion = leerSesion();
-const usuario = obtenerUsuarioSesion();
-
-if(!sesion.nombre && !sesion.usuario){
-alert("Debes iniciar sesión para continuar.");
-location.replace("login.html");
-return false;
-}
-
-/* Si el usuario está en la lista, sus permisos son obligatorios. */
-if(!esAdministrador() && !usuario){
-alert("No se encontró tu usuario registrado. Inicia sesión nuevamente.");
-location.replace("login.html");
-return false;
-}
-
-const permiso = paginasPOS[pagina];
-
-if(permiso && !tienePermiso(permiso)){
-alert("Acceso denegado. No tienes permiso para entrar en esta sección.");
-
-const destino = tienePermiso("dashboard")
-? "dashboard.html"
-: tienePermiso("ventas")
-? "nueva_venta.html"
-: "login.html";
-
-location.replace(destino);
-return false;
-}
-
-return true;
-}
-
-function aplicarRestriccionesMenu(){
-document.querySelectorAll(".menu-item[data-page]").forEach(item=>{
-const pagina = item.dataset.page;
-const permiso = paginasPOS[pagina];
-
-item.style.display = permiso && tienePermiso(permiso)
-? "flex"
-: "none";
-});
-
-/* Si el usuario no tiene permiso de configuración, ocultamos también
-   las tarjetas administrativas. */
-const administrador = esAdministrador();
-
-document.querySelectorAll(".setting-card").forEach(card=>{
-if(!administrador){
-card.style.display = "none";
-}
-});
-}
-
-/* ==========================================
-   MENÚ MÓVIL Y NAVEGACIÓN
-========================================== */
-
-function toggleMenu(){
-const sidebar=document.getElementById("sidebar");
-const overlay=document.getElementById("sidebarOverlay");
-const button=document.getElementById("menuToggle");
-const abierto=sidebar.classList.toggle("mobile-open");
-
-overlay.classList.toggle("active",abierto);
-button.setAttribute("aria-expanded",String(abierto));
-button.setAttribute("aria-label",abierto?"Cerrar menú":"Abrir menú");
-button.innerHTML=abierto
-?'<i class="fa-solid fa-xmark"></i>'
-:'<i class="fa-solid fa-bars"></i>';
-}
-
-function closeMenu(){
-document.getElementById("sidebar").classList.remove("mobile-open");
-document.getElementById("sidebarOverlay").classList.remove("active");
-const button=document.getElementById("menuToggle");
-button.setAttribute("aria-expanded","false");
-button.setAttribute("aria-label","Abrir menú");
-button.innerHTML='<i class="fa-solid fa-bars"></i>';
-}
-
-function irA(url){
-const pagina = String(url).split("/").pop().toLowerCase();
-
-if(!verificarAcceso(pagina))return;
-
-closeMenu();
-location.href=url;
-}
-
-function closeModal(id){
-document.getElementById(id).classList.remove("active");
-}
-
-document.querySelectorAll(".modal").forEach(modal=>{
-modal.addEventListener("click",function(event){
-if(event.target===modal)modal.classList.remove("active");
-});
-});
 
 function getLS(key,def){
 try{
@@ -534,64 +352,193 @@ function setLS(key,value){
 localStorage.setItem(key,JSON.stringify(value));
 }
 
-function money(value){
-return "$"+Number(value||0).toLocaleString("es-DO");
+function leerSesion(){
+const posibles=[
+"usuarioSesion","usuarioActualPOS","sesionPOS",
+"sesionActual","currentUser","usuarioLogueado"
+];
+
+for(const key of posibles){
+const dato=getLS(key,null);
+
+if(dato&&typeof dato==="object"){
+return{
+nombre:dato.nombre||dato.name||dato.nombreUsuario||"",
+usuario:dato.usuario||dato.username||dato.login||"",
+rol:dato.rol||dato.role||""
+};
 }
 
-function today(){
-return new Date().toLocaleDateString("es-DO");
+if(typeof dato==="string"&&dato.trim()){
+return{nombre:dato,usuario:dato,rol:""};
+}
 }
 
-function nowTime(){
-return new Date().toLocaleTimeString("es-DO");
+return{
+nombre:localStorage.getItem("nombreUsuario")||"",
+usuario:localStorage.getItem("usuario")||"",
+rol:localStorage.getItem("rol")||""
+};
 }
 
-/* CONFIGURACIÓN INICIAL */
+function obtenerUsuarioSesion(){
+const sesion=leerSesion();
+const usuarios=getLS("usuariosPOS",[]);
+
+if(!Array.isArray(usuarios))return null;
+
+return usuarios.find(user=>
+(sesion.usuario&&normalizar(user.usuario)===normalizar(sesion.usuario))||
+(sesion.nombre&&normalizar(user.nombre)===normalizar(sesion.nombre))
+)||null;
+}
+
+function esAdministrador(){
+const sesion=leerSesion();
+const usuario=obtenerUsuarioSesion();
+const rol=normalizar(usuario?.rol||sesion.rol);
+return rol==="administrador"||rol==="admin";
+}
+
+function obtenerPermisosActuales(){
+if(esAdministrador())return permisosSistema.map(p=>p.id);
+const usuario=obtenerUsuarioSesion();
+if(!usuario||!Array.isArray(usuario.permisos))return[];
+return usuario.permisos;
+}
+
+function tienePermiso(permiso){
+if(esAdministrador())return true;
+return obtenerPermisosActuales().includes(permiso);
+}
+
+function paginaActual(){
+return location.pathname.split("/").pop().toLowerCase()||"configuracion.html";
+}
+
+function verificarAcceso(pagina){
+const sesion=leerSesion();
+const usuario=obtenerUsuarioSesion();
+
+if(!sesion.nombre&&!sesion.usuario){
+alert("Debes iniciar sesión para continuar.");
+location.replace("login.html");
+return false;
+}
+
+if(!esAdministrador()&&!usuario){
+alert("No se encontró tu usuario registrado. Inicia sesión nuevamente.");
+location.replace("login.html");
+return false;
+}
+
+const permiso=paginasPOS[pagina];
+
+if(permiso&&!tienePermiso(permiso)){
+alert("Acceso denegado. No tienes permiso para entrar en esta sección.");
+
+const destino=tienePermiso("dashboard")?"dashboard.html":
+tienePermiso("ventas")?"nueva_venta.html":"login.html";
+
+location.replace(destino);
+return false;
+}
+
+return true;
+}
+
+function aplicarRestriccionesMenu(){
+document.querySelectorAll(".menu-item[data-page]").forEach(item=>{
+const permiso=paginasPOS[item.dataset.page];
+item.style.display=permiso&&tienePermiso(permiso)?"flex":"none";
+});
+
+/* Conserva las tarjetas del diseño original para administradores.
+   Los usuarios sin permiso de configuración no pueden acceder a esta página. */
+}
+
+function toggleMenu(){
+const sidebar=document.getElementById("sidebar");
+const overlay=document.getElementById("sidebarOverlay");
+const button=document.getElementById("menuToggle");
+const abierto=sidebar.classList.toggle("mobile-open");
+
+overlay.classList.toggle("active",abierto);
+button.setAttribute("aria-expanded",String(abierto));
+button.setAttribute("aria-label",abierto?"Cerrar menú":"Abrir menú");
+button.innerHTML=abierto?'<i class="fa-solid fa-xmark"></i>':'<i class="fa-solid fa-bars"></i>';
+}
+
+function closeMenu(){
+document.getElementById("sidebar").classList.remove("mobile-open");
+document.getElementById("sidebarOverlay").classList.remove("active");
+const button=document.getElementById("menuToggle");
+button.setAttribute("aria-expanded","false");
+button.setAttribute("aria-label","Abrir menú");
+button.innerHTML='<i class="fa-solid fa-bars"></i>';
+}
+
+function irA(url){
+const pagina=String(url).split("/").pop().toLowerCase();
+if(!verificarAcceso(pagina))return;
+closeMenu();
+location.href=url;
+}
+
+function closeModal(id){
+document.getElementById(id).classList.remove("active");
+}
+
+document.querySelectorAll(".modal").forEach(modal=>{
+modal.addEventListener("click",event=>{
+if(event.target===modal)modal.classList.remove("active");
+});
+});
+
+function escapeHTML(value){
+return String(value??"").replace(/[&<>"']/g,char=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+})[char]);
+}
+
 function initConfig(){
-if(!localStorage.getItem("configNegocio")){
+if(!localStorage.getItem("configNegocio"))
 setLS("configNegocio",{nombre:"",rnc:"",telefono:"",correo:"",direccion:"",logo:""});
-}
-if(!localStorage.getItem("configImpuesto")){
-setLS("configImpuesto",{activo:false,nombre:"",porcentaje:0});
-}
-if(!localStorage.getItem("configImpresora")){
-setLS("configImpresora",{conectada:false,tipo:"80mm"});
-}
-if(!localStorage.getItem("usuariosPOS")){
-setLS("usuariosPOS",[]);
-}
 
-const metodosIniciales=[
+if(!localStorage.getItem("configImpuesto"))
+setLS("configImpuesto",{activo:false,nombre:"",porcentaje:0});
+
+if(!localStorage.getItem("configImpresora"))
+setLS("configImpresora",{conectada:false,tipo:"80mm"});
+
+if(!localStorage.getItem("usuariosPOS"))
+setLS("usuariosPOS",[]);
+
+const iniciales=[
 {nombre:"Efectivo",activo:false},
 {nombre:"Tarjeta",activo:false},
 {nombre:"Ambas",activo:false}
 ];
 
-const pagosGuardados=getLS("configPagos",[]);
-
-const pagosActualizados=metodosIniciales.map(metodo=>{
-const existente=pagosGuardados.find(p=>
-normalizar(p.nombre)===normalizar(metodo.nombre) ||
-(metodo.nombre==="Tarjeta" && normalizar(p.nombre)==="targeta")
-);
-
-return {
-nombre:metodo.nombre,
-activo:existente?!!existente.activo:false
-};
+const guardados=getLS("configPagos",[]);
+const pagos=iniciales.map(m=>{
+const encontrado=Array.isArray(guardados)?guardados.find(p=>
+normalizar(p.nombre)===normalizar(m.nombre)||
+(m.nombre==="Tarjeta"&&normalizar(p.nombre)==="targeta")
+):null;
+return{nombre:m.nombre,activo:encontrado?!!encontrado.activo:false};
 });
 
-setLS("configPagos",pagosActualizados);
+setLS("configPagos",pagos);
 }
 
 function printerWidth(){
 const printer=getLS("configImpresora",{tipo:"80mm"});
-if(printer.tipo==="58mm")return "58mm";
-if(printer.tipo==="80mm")return "80mm";
-return "210mm";
+if(printer.tipo==="58mm")return"58mm";
+if(printer.tipo==="80mm")return"80mm";
+return"210mm";
 }
 
-/* ACTUALIZAR RESUMEN */
 function refresh(){
 const business=getLS("configNegocio",{});
 const tax=getLS("configImpuesto",{});
@@ -600,44 +547,42 @@ const printer=getLS("configImpresora",{});
 const users=getLS("usuariosPOS",[]);
 
 document.getElementById("bizView").innerText=business.nombre||"Campos en blanco";
-document.getElementById("taxView").innerText=tax.activo
-?`${tax.nombre} ${tax.porcentaje}% activo`
-:"Desactivado";
+document.getElementById("taxView").innerText=tax.activo?`${tax.nombre} ${tax.porcentaje}% activo`:"Desactivado";
 
 const activePayments=payments.filter(p=>p.activo).map(p=>p.nombre).join(", ");
 document.getElementById("payView").innerText=activePayments||"Sin métodos activos";
 
-document.getElementById("printerView").innerHTML=printer.conectada
-?`<span class="badge">Conectada - ${escapeHTML(printer.tipo)}</span>`
-:`<span class="badge off">No conectada</span>`;
+document.getElementById("printerView").innerHTML=printer.conectada?
+`<span class="badge">Conectada - ${escapeHTML(printer.tipo)}</span>`:
+`<span class="badge off">No conectada</span>`;
 
 document.getElementById("usersView").innerText=`${users.length} usuarios registrados`;
 }
 
 /* NEGOCIO */
 function openBusiness(){
-const business=getLS("configNegocio",{});
-document.getElementById("bizNombre").value=business.nombre||"";
-document.getElementById("bizRnc").value=business.rnc||"";
-document.getElementById("bizTel").value=business.telefono||"";
-document.getElementById("bizCorreo").value=business.correo||"";
-document.getElementById("bizDir").value=business.direccion||"";
+const b=getLS("configNegocio",{});
+document.getElementById("bizNombre").value=b.nombre||"";
+document.getElementById("bizRnc").value=b.rnc||"";
+document.getElementById("bizTel").value=b.telefono||"";
+document.getElementById("bizCorreo").value=b.correo||"";
+document.getElementById("bizDir").value=b.direccion||"";
 document.getElementById("bizLogo").value="";
 document.getElementById("businessModal").classList.add("active");
 }
 
 function saveBusiness(){
-const oldBusiness=getLS("configNegocio",{});
+const old=getLS("configNegocio",{});
 const file=document.getElementById("bizLogo").files[0];
 
-function save(logo){
+function guardar(logo){
 setLS("configNegocio",{
 nombre:document.getElementById("bizNombre").value.trim(),
 rnc:document.getElementById("bizRnc").value.trim(),
 telefono:document.getElementById("bizTel").value.trim(),
 correo:document.getElementById("bizCorreo").value.trim(),
 direccion:document.getElementById("bizDir").value.trim(),
-logo:logo
+logo
 });
 closeModal("businessModal");
 refresh();
@@ -645,35 +590,37 @@ alert("Información del negocio guardada");
 }
 
 if(file){
+if(!file.type.startsWith("image/")){
+alert("Selecciona un archivo de imagen válido.");
+return;
+}
 const reader=new FileReader();
-reader.onload=()=>save(reader.result);
+reader.onload=()=>guardar(reader.result);
 reader.onerror=()=>alert("No se pudo cargar el logo. Inténtalo de nuevo.");
 reader.readAsDataURL(file);
-}else{
-save(oldBusiness.logo||"");
-}
+}else guardar(old.logo||"");
 }
 
-/* IMPUESTO */
+/* IMPUESTOS */
 function openTax(){
-const tax=getLS("configImpuesto",{});
-document.getElementById("taxActive").checked=!!tax.activo;
-document.getElementById("taxName").value=tax.nombre||"";
-document.getElementById("taxPercent").value=tax.porcentaje||"";
+const t=getLS("configImpuesto",{});
+document.getElementById("taxActive").checked=!!t.activo;
+document.getElementById("taxName").value=t.nombre||"";
+document.getElementById("taxPercent").value=t.porcentaje||"";
 document.getElementById("taxModal").classList.add("active");
 }
 
 function saveTax(){
-const active=document.getElementById("taxActive").checked;
-const name=document.getElementById("taxName").value.trim();
-const percent=Number(document.getElementById("taxPercent").value||0);
+const activo=document.getElementById("taxActive").checked;
+const nombre=document.getElementById("taxName").value.trim();
+const porcentaje=Number(document.getElementById("taxPercent").value||0);
 
-if(active&&(!name||percent<=0)){
-alert("Para activar el impuesto debe llenar nombre y porcentaje");
+if(activo&&(!nombre||porcentaje<=0||porcentaje>100)){
+alert("Para activar el impuesto, complete el nombre y un porcentaje válido.");
 return;
 }
 
-setLS("configImpuesto",{activo:active,nombre:name,porcentaje:percent});
+setLS("configImpuesto",{activo,nombre,porcentaje});
 closeModal("taxModal");
 refresh();
 alert("Impuesto guardado");
@@ -710,6 +657,7 @@ label.append(checkbox,slider);
 row.append(info,label);
 container.appendChild(row);
 });
+
 document.getElementById("payModal").classList.add("active");
 }
 
@@ -717,7 +665,7 @@ function savePayments(){
 const nombres=["Efectivo","Tarjeta","Ambas"];
 const payments=nombres.map((nombre,index)=>{
 const checkbox=document.getElementById(`pay_${index}`);
-return {nombre:nombre,activo:checkbox?checkbox.checked:false};
+return{nombre,activo:checkbox?checkbox.checked:false};
 });
 
 setLS("configPagos",payments);
@@ -728,10 +676,10 @@ alert("Métodos de pago guardados correctamente");
 
 /* IMPRESORA */
 function openPrinter(){
-const printer=getLS("configImpresora",{conectada:false,tipo:"80mm"});
-document.getElementById("printerConnected").checked=!!printer.conectada;
-document.getElementById("printerType").value=printer.tipo||"80mm";
-document.getElementById("printerStatus").value=printer.conectada?"Conectada":"No conectada";
+const p=getLS("configImpresora",{conectada:false,tipo:"80mm"});
+document.getElementById("printerConnected").checked=!!p.conectada;
+document.getElementById("printerType").value=p.tipo||"80mm";
+document.getElementById("printerStatus").value=p.conectada?"Conectada":"No conectada";
 document.getElementById("printerModal").classList.add("active");
 }
 
@@ -751,7 +699,6 @@ alert("Configuración de impresora guardada");
 
 function testPrinter(){
 const printer=getLS("configImpresora",{});
-
 if(!printer.conectada){
 alert("No hay impresora marcada como conectada");
 return;
@@ -766,9 +713,8 @@ alert("Permite las ventanas emergentes para probar la impresión.");
 return;
 }
 
-const logoHTML=business.logo
-?`<img src="${business.logo}" style="max-width:70px;max-height:70px;">`
-:"";
+const logoHTML=business.logo?
+`<img src="${business.logo}" style="max-width:70px;max-height:70px;">`:"";
 
 w.document.write(`
 <!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
@@ -793,13 +739,6 @@ ${business.correo?`<p>${escapeHTML(business.correo)}</p>`:""}
 w.document.close();
 }
 
-/* SEGURIDAD HTML */
-function escapeHTML(value){
-return String(value??"").replace(/[&<>"']/g,char=>({
-"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-})[char]);
-}
-
 /* USUARIOS Y PERMISOS */
 function openUsers(){
 userEdit=null;
@@ -810,8 +749,7 @@ document.getElementById("usersModal").classList.add("active");
 
 function renderPerms(selected=[]){
 const container=document.getElementById("permList");
-const permisos = Array.isArray(selected) ? selected : [];
-
+const permisos=Array.isArray(selected)?selected:[];
 container.innerHTML=permisosSistema.map(perm=>`
 <label class="permission">
 <input type="checkbox" value="${perm.id}" ${permisos.includes(perm.id)?"checked":""}>
@@ -826,7 +764,6 @@ const checks=document.querySelectorAll("#permList input");
 if(rol==="Administrador"){
 checks.forEach(input=>input.checked=true);
 }else if(userEdit===null){
-/* Al crear un usuario de otro rol, se comienza sin permisos. */
 checks.forEach(input=>input.checked=false);
 }
 }
@@ -843,14 +780,13 @@ return;
 }
 
 const users=getLS("usuariosPOS",[]);
-
 if(!Array.isArray(users)){
 alert("No se pudo leer la lista de usuarios.");
 return;
 }
 
 const existe=users.some((u,index)=>
-normalizar(u.usuario)===normalizar(usuario) && index!==userEdit
+normalizar(u.usuario)===normalizar(usuario)&&index!==userEdit
 );
 
 if(existe){
@@ -858,60 +794,29 @@ alert("Ese nombre de usuario ya existe");
 return;
 }
 
-/* Solo se guardan los permisos que realmente fueron seleccionados. */
-let permisos=Array.from(
-document.querySelectorAll("#permList input:checked")
-).map(input=>input.value);
+let permisos=Array.from(document.querySelectorAll("#permList input:checked")).map(input=>input.value);
+if(rol==="Administrador")permisos=permisosSistema.map(p=>p.id);
 
-/* El administrador siempre tiene todos los permisos. */
-if(rol==="Administrador"){
-permisos=permisosSistema.map(p=>p.id);
-}
+const anterior=userEdit!==null?users[userEdit]:null;
+const nuevo={...(anterior||{}),nombre,usuario,clave,rol,permisos};
 
-/* Conserva los datos anteriores que puedan existir en el registro. */
-const usuarioAnterior=userEdit!==null ? users[userEdit] : null;
-
-const newUser={
-...(usuarioAnterior || {}),
-nombre,
-usuario,
-clave,
-rol,
-permisos
-};
-
-if(userEdit===null){
-users.push(newUser);
-}else{
-users[userEdit]=newUser;
-}
+if(userEdit===null)users.push(nuevo);
+else users[userEdit]=nuevo;
 
 setLS("usuariosPOS",users);
-
-/* Si el usuario editado es el que tiene la sesión abierta,
-   se actualiza también la información de sesión. */
-actualizarSesionSiCorresponde(newUser);
-
+actualizarSesionSiCorresponde(nuevo);
 clearUser();
 renderUsers();
 refresh();
-
 alert("Usuario guardado correctamente. Sus permisos fueron actualizados.");
 }
 
 function actualizarSesionSiCorresponde(usuario){
 const sesion=leerSesion();
 
-if(
-normalizar(sesion.usuario)===normalizar(usuario.usuario) ||
-normalizar(sesion.nombre)===normalizar(usuario.nombre)
-){
-const nuevaSesion={
-nombre:usuario.nombre,
-usuario:usuario.usuario,
-rol:usuario.rol
-};
-
+if(normalizar(sesion.usuario)===normalizar(usuario.usuario)||
+normalizar(sesion.nombre)===normalizar(usuario.nombre)){
+const nuevaSesion={nombre:usuario.nombre,usuario:usuario.usuario,rol:usuario.rol};
 setLS("usuarioSesion",nuevaSesion);
 localStorage.setItem("nombreUsuario",usuario.nombre);
 localStorage.setItem("rol",usuario.rol);
@@ -922,7 +827,7 @@ function renderUsers(){
 const users=getLS("usuariosPOS",[]);
 const list=document.getElementById("usersList");
 
-if(users.length===0){
+if(!Array.isArray(users)||users.length===0){
 list.innerHTML='<div class="empty-state">No hay usuarios registrados.</div>';
 return;
 }
@@ -945,12 +850,12 @@ info.append(cuenta,document.createElement("br"));
 const small=document.createElement("small");
 const nombresPermisos=(user.permisos||[]).map(id=>{
 const permiso=permisosSistema.find(p=>p.id===id);
-return permiso ? permiso.nombre : id;
+return permiso?permiso.nombre:id;
 });
 
-small.textContent=user.rol==="Administrador"
-?"Funciones: Todas las funciones"
-:"Funciones: "+(nombresPermisos.join(", ")||"Sin permisos");
+small.textContent=user.rol==="Administrador"?
+"Funciones: Todas las funciones":
+"Funciones: "+(nombresPermisos.join(", ")||"Sin permisos");
 
 info.appendChild(small);
 
@@ -977,37 +882,28 @@ list.appendChild(row);
 function editUser(index){
 const users=getLS("usuariosPOS",[]);
 const user=users[index];
-
 if(!user)return;
 
 userEdit=index;
-
 document.getElementById("uNombre").value=user.nombre||"";
 document.getElementById("uLogin").value=user.usuario||"";
 document.getElementById("uPass").value=user.clave||"";
 document.getElementById("uRol").value=user.rol||"Cajero";
 
 let permisos=Array.isArray(user.permisos)?user.permisos:[];
-
-if(user.rol==="Administrador"){
-permisos=permisosSistema.map(p=>p.id);
-}
-
+if(user.rol==="Administrador")permisos=permisosSistema.map(p=>p.id);
 renderPerms(permisos);
 }
 
 function deleteUser(index){
 const users=getLS("usuariosPOS",[]);
 const user=users[index];
-
 if(!user)return;
 
 const sesion=leerSesion();
 
-if(
-normalizar(user.usuario)===normalizar(sesion.usuario) ||
-normalizar(user.nombre)===normalizar(sesion.nombre)
-){
+if(normalizar(user.usuario)===normalizar(sesion.usuario)||
+normalizar(user.nombre)===normalizar(sesion.nombre)){
 alert("No puedes eliminar el usuario que tiene la sesión iniciada.");
 return;
 }
@@ -1016,21 +912,17 @@ if(!confirm("¿Desea eliminar este usuario?"))return;
 
 users.splice(index,1);
 setLS("usuariosPOS",users);
-
 if(userEdit===index)clearUser();
-
 renderUsers();
 refresh();
 }
 
 function clearUser(){
 userEdit=null;
-
 document.getElementById("uNombre").value="";
 document.getElementById("uLogin").value="";
 document.getElementById("uPass").value="";
 document.getElementById("uRol").value="Cajero";
-
 renderPerms([]);
 }
 
@@ -1040,12 +932,11 @@ if(!confirm("¿Desea borrar todos los usuarios registrados?"))return;
 const sesion=leerSesion();
 const users=getLS("usuariosPOS",[]);
 
-/* Evita borrar el usuario que tiene abierta la sesión. */
 const usuariosRestantes=users.filter(user=>
 normalizar(user.usuario)!==normalizar(sesion.usuario)
 );
 
-if(usuariosRestantes.length===users.length && sesion.usuario){
+if(usuariosRestantes.length===users.length&&sesion.usuario){
 alert("No se encontró el usuario de la sesión. No se borró ningún usuario.");
 return;
 }
@@ -1056,7 +947,6 @@ setLS("usuariosPOS",usuariosRestantes);
 clearUser();
 renderUsers();
 refresh();
-
 alert("Los demás usuarios fueron eliminados.");
 }
 
@@ -1091,7 +981,7 @@ setTimeout(()=>URL.revokeObjectURL(url),1000);
 
 /* DATOS PARA FACTURAS Y COTIZACIONES */
 function obtenerDatosFactura(){
-return {
+return{
 negocio:getLS("configNegocio",{}),
 impuesto:getLS("configImpuesto",{}),
 impresora:getLS("configImpresora",{}),
@@ -1149,7 +1039,6 @@ if(!clavesProtegidas.has(key))localStorage.removeItem(key);
 const patronesDatos=/(compra|inventario|stock|producto|categoria|venta|cotizacion|factura|devolucion|pedido|cliente|proveedor|gasto|ingreso|impuesto|impresora|pagos|pago|movimiento|historial|reporte|cuenta|abono|caja|arqueo|transaccion|recepcion|respaldo|confignegocio|configuracionpos|configpos|usuariospos|datosiniciales)/i;
 
 const clavesActuales=[];
-
 for(let i=0;i<localStorage.length;i++){
 const key=localStorage.key(i);
 if(key)clavesActuales.push(key);
@@ -1165,9 +1054,7 @@ initConfig();
 refresh();
 closeMenu();
 
-document.querySelectorAll(".modal").forEach(modal=>
-modal.classList.remove("active")
-);
+document.querySelectorAll(".modal").forEach(modal=>modal.classList.remove("active"));
 
 alert(
 "La información local de la aplicación fue borrada.\n\n"+
@@ -1177,33 +1064,31 @@ alert(
 location.reload();
 }
 
-/* ==========================================
-   INICIO Y PROTECCIÓN DE ESTA PÁGINA
-========================================== */
-
+/* INICIO */
 initConfig();
 
-/* Comprobar que el usuario tenga permiso para Configuración. */
 if(verificarAcceso("configuracion.html")){
 refresh();
 aplicarRestriccionesMenu();
 }
 
-/* Actualizar permisos si se cambia de usuario o pestaña. */
 window.addEventListener("pageshow",()=>{
 if(verificarAcceso(paginaActual())){
+refresh();
 aplicarRestriccionesMenu();
 }
 });
 
 window.addEventListener("storage",event=>{
-if(event.key==="usuariosPOS" || event.key==="usuarioSesion"){
+if(event.key==="usuariosPOS"||event.key==="usuarioSesion"){
 if(verificarAcceso(paginaActual())){
+refresh();
 aplicarRestriccionesMenu();
 }
 }
 });
 </script>
+
 <script src="permisos.js"></script>
 </body>
 </html>
