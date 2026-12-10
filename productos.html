@@ -97,7 +97,6 @@ body.menu-cerrado .content{left:0}
 #reader video{max-width:100%;object-fit:cover}
 .scan-info{background:#eff6ff;color:#1d4ed8;padding:12px;border-radius:12px;font-size:14px;font-weight:bold;margin-bottom:14px;text-align:center}
 
-/* LECTOR FISICO PARA PC */
 .physical-reader{background:#f8fafc;border:2px dashed #0b7cff;border-radius:15px;padding:25px 18px;text-align:center;margin-bottom:15px}
 .physical-reader>i{font-size:48px;color:#0b7cff;margin-bottom:15px}
 .physical-reader h3{font-size:19px;margin-bottom:10px;color:#0f172a}
@@ -212,18 +211,54 @@ body{overflow-x:hidden;overflow-y:auto}
 
 <div class="menu-overlay" id="menuOverlay" onclick="toggleMenu(false)"></div>
 
+<!-- MENÚ CON RESTRICCIONES -->
 <aside class="sidebar" id="sidebar">
- <div class="menu-item" onclick="irA('nueva_venta.html')"><i class="fa-solid fa-cart-shopping"></i><span>Nueva venta</span></div>
- <div class="menu-item" onclick="irA('dashboard.html')"><i class="fa-solid fa-chart-line"></i><span>Dashboard</span></div>
- <div class="menu-item active" onclick="irA('productos.html')"><i class="fa-solid fa-box"></i><span>Productos</span></div>
- <div class="menu-item" onclick="irA('inventario.html')"><i class="fa-solid fa-warehouse"></i><span>Inventario</span></div>
- <div class="menu-item" onclick="irA('clientes.html')"><i class="fa-solid fa-users"></i><span>Clientes</span></div>
- <div class="menu-item" onclick="irA('ventas.html')"><i class="fa-solid fa-receipt"></i><span>Ventas</span></div>
- <div class="menu-item" onclick="irA('cotizaciones.html')"><i class="fa-solid fa-file-lines"></i><span>Cotizaciones</span></div>
- <div class="menu-item" onclick="irA('reportes.html')"><i class="fa-solid fa-chart-pie"></i><span>Reportes</span></div>
- <div class="menu-item" onclick="irA('gastos.html')"><i class="fa-solid fa-money-bill-wave"></i><span>Gastos</span></div>
- <div class="menu-item" onclick="irA('compras.html')"><i class="fa-solid fa-cart-plus"></i><span>Compras</span></div>
- <div class="menu-item config-separator" onclick="irA('configuracion.html')"><i class="fa-solid fa-gear"></i><span>Configuración</span></div>
+
+ <div class="menu-item" data-permiso="ventas" onclick="irA('nueva_venta.html')">
+  <i class="fa-solid fa-cart-shopping"></i><span>Nueva venta</span>
+ </div>
+
+ <div class="menu-item" data-permiso="dashboard" onclick="irA('dashboard.html')">
+  <i class="fa-solid fa-chart-line"></i><span>Dashboard</span>
+ </div>
+
+ <div class="menu-item active" data-permiso="productos" onclick="irA('productos.html')">
+  <i class="fa-solid fa-box"></i><span>Productos</span>
+ </div>
+
+ <div class="menu-item" data-permiso="inventario" onclick="irA('inventario.html')">
+  <i class="fa-solid fa-warehouse"></i><span>Inventario</span>
+ </div>
+
+ <div class="menu-item" data-permiso="clientes" onclick="irA('clientes.html')">
+  <i class="fa-solid fa-users"></i><span>Clientes</span>
+ </div>
+
+ <div class="menu-item" data-permiso="ventas" onclick="irA('ventas.html')">
+  <i class="fa-solid fa-receipt"></i><span>Ventas</span>
+ </div>
+
+ <div class="menu-item" data-permiso="cotizaciones" onclick="irA('cotizaciones.html')">
+  <i class="fa-solid fa-file-lines"></i><span>Cotizaciones</span>
+ </div>
+
+ <div class="menu-item" data-permiso="reportes" onclick="irA('reportes.html')">
+  <i class="fa-solid fa-chart-pie"></i><span>Reportes</span>
+ </div>
+
+ <div class="menu-item" data-permiso="gastos" onclick="irA('gastos.html')">
+  <i class="fa-solid fa-money-bill-wave"></i><span>Gastos</span>
+ </div>
+
+ <!-- Compras se deja sin restricción hasta confirmar su permiso -->
+ <div class="menu-item" onclick="irA('compras.html')">
+  <i class="fa-solid fa-cart-plus"></i><span>Compras</span>
+ </div>
+
+ <div class="menu-item config-separator" data-permiso="configuracion" onclick="irA('configuracion.html')">
+  <i class="fa-solid fa-gear"></i><span>Configuración</span>
+ </div>
+
 </aside>
 
 <main class="content">
@@ -1792,8 +1827,6 @@ async function abrirScanner(campo="codigo"){
 
  modal.classList.add("active");
 
- /* PC: LECTOR FÍSICO */
-
  if(esPC()){
 
   if(scanner){
@@ -1855,10 +1888,6 @@ async function abrirScanner(campo="codigo"){
    }
   });
 
-  /*
-   * Respaldo para lectores que no envían Enter.
-   * Espera 300 milisegundos sin nuevas teclas.
-   */
   input.addEventListener("input",function(){
 
    clearTimeout(lectorFisicoTimer);
@@ -1878,8 +1907,6 @@ async function abrirScanner(campo="codigo"){
 
   return;
  }
-
- /* CELULAR: CÁMARA */
 
  if(scanner||iniciandoScanner)return;
 
@@ -1978,9 +2005,6 @@ async function abrirScanner(campo="codigo"){
  }
 }
 
-
-/* PROCESAR CÓDIGO */
-
 function procesarCodigoEscaneado(codigoEscaneado){
 
  const codigo=String(codigoEscaneado||"").trim();
@@ -2016,9 +2040,6 @@ function procesarCodigoEscaneado(codigoEscaneado){
  }
 }
 
-
-/* DETENER CÁMARA */
-
 async function detenerCamara(){
 
  const lector=scanner;
@@ -2046,9 +2067,6 @@ async function detenerCamara(){
  }
 }
 
-
-/* CERRAR ESCÁNER */
-
 async function cerrarScanner(){
 
  document.getElementById("scannerModal").classList.remove("active");
@@ -2061,9 +2079,6 @@ async function cerrarScanner(){
 
  document.getElementById("reader").innerHTML="";
 }
-
-
-/* CÓDIGO MANUAL */
 
 function codigoManual(){
 
@@ -2199,6 +2214,57 @@ window.addEventListener("resize",()=>{
 })();
 </script>
 
+<!-- PERMISOS -->
 <script src="permisos.js"></script>
+
+<script>
+/* =========================================
+   RESTRICCIONES DEL MENÚ
+========================================= */
+
+function aplicarRestriccionesMenu(){
+
+ if(typeof tienePermiso!=="function"){
+  console.warn("No se encontró tienePermiso() en permisos.js.");
+  return;
+ }
+
+ const opciones=document.querySelectorAll(
+  ".sidebar .menu-item[data-permiso]"
+ );
+
+ opciones.forEach(item=>{
+
+  const permiso=item.dataset.permiso;
+
+  const autorizado=tienePermiso(permiso);
+
+  item.style.display=autorizado?"flex":"none";
+
+ });
+
+}
+
+/*
+ * Se ejecuta después de cargar permisos.js.
+ * Si permisos.js termina de cargar los permisos
+ * de manera asíncrona, deberá notificarse aquí
+ * cuando finalice dicha inicialización.
+ */
+
+if(document.readyState==="loading"){
+
+ document.addEventListener(
+  "DOMContentLoaded",
+  aplicarRestriccionesMenu
+ );
+
+}else{
+
+ aplicarRestriccionesMenu();
+
+}
+</script>
+
 </body>
 </html>
