@@ -5,13 +5,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#f3f6fb">
-<title>Productos</title>
+<title>Productos | Punto de Venta Beltre</title>
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<!-- Cargar permisos antes de iniciar la aplicación -->
+<script src="permisos.js"></script>
 
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
@@ -211,7 +214,6 @@ body{overflow-x:hidden;overflow-y:auto}
 
 <div class="menu-overlay" id="menuOverlay" onclick="toggleMenu(false)"></div>
 
-<!-- MENÚ CON RESTRICCIONES -->
 <aside class="sidebar" id="sidebar">
 
  <div class="menu-item" data-permiso="ventas" onclick="irA('nueva_venta.html')">
@@ -250,7 +252,7 @@ body{overflow-x:hidden;overflow-y:auto}
   <i class="fa-solid fa-money-bill-wave"></i><span>Gastos</span>
  </div>
 
- <!-- Compras se deja sin restricción hasta confirmar su permiso -->
+ <!-- Compras permanece visible hasta definir su permiso -->
  <div class="menu-item" onclick="irA('compras.html')">
   <i class="fa-solid fa-cart-plus"></i><span>Compras</span>
  </div>
@@ -385,8 +387,6 @@ body{overflow-x:hidden;overflow-y:auto}
 <script>
 /* =========================================
    CONFIGURACIÓN SUPABASE
-   Tabla: public.pos_productos
-   Columnas: id text, value jsonb, updated_at timestamptz
 ========================================= */
 
 const SUPABASE_URL="https://tlpfgklildgymaunyejs.supabase.co";
@@ -403,7 +403,6 @@ const imagenDefault="https://cdn-icons-png.flaticon.com/512/3081/3081559.png";
 let productos=[];
 let indiceEditando=null;
 let indiceDetalle=null;
-
 let productosSeleccionados=new Set();
 
 let temporizadorPresion=null;
@@ -419,6 +418,58 @@ let guardandoProducto=false;
 const idNuevo=()=>window.crypto?.randomUUID
  ?crypto.randomUUID()
  :"prod-"+Date.now()+"-"+Math.random().toString(16).slice(2);
+
+
+/* =========================================
+   PERMISOS DEL MENÚ
+========================================= */
+
+/*
+  Lee los permisos definidos en permisos.js.
+  Los elementos que no tengan data-permiso
+  permanecerán visibles, como Compras.
+*/
+
+function aplicarRestriccionesMenu(){
+
+ const opciones=document.querySelectorAll(
+  ".sidebar .menu-item[data-permiso]"
+ );
+
+ if(typeof window.tienePermiso!=="function"){
+
+  console.error(
+   "No se encontró tienePermiso() en permisos.js. No se pueden validar los permisos."
+  );
+
+  // Cerrar de forma segura las opciones restringidas
+  opciones.forEach(item=>{
+   item.hidden=true;
+   item.style.display="none";
+  });
+
+  return false;
+ }
+
+ opciones.forEach(item=>{
+
+  const permiso=item.dataset.permiso;
+  let autorizado=false;
+
+  try{
+   autorizado=Boolean(window.tienePermiso(permiso));
+  }catch(error){
+   console.error("Error verificando permiso:",permiso,error);
+  }
+
+  item.hidden=!autorizado;
+  item.style.display=autorizado?"flex":"none";
+  item.setAttribute("aria-hidden",String(!autorizado));
+
+ });
+
+ return true;
+}
 
 
 /* MENÚ */
@@ -457,6 +508,31 @@ function toggleMenu(forzarEstado){
 }
 
 function irA(pagina){
+
+ const elemento=[...document.querySelectorAll(".sidebar .menu-item")]
+  .find(item=>item.getAttribute("onclick")?.includes(pagina));
+
+ if(elemento){
+
+  const permiso=elemento.dataset.permiso;
+
+  if(permiso){
+
+   if(typeof window.tienePermiso!=="function"||
+      !Boolean(window.tienePermiso(permiso))){
+
+    Swal.fire({
+     title:"Acceso restringido",
+     text:"No tienes autorización para entrar a esta sección.",
+     icon:"warning",
+     confirmButtonColor:"#0b7cff"
+    });
+
+    return;
+   }
+  }
+ }
+
  location.href=pagina;
 }
 
@@ -1802,8 +1878,6 @@ function procesarFilasImportadas(rows){
 
 /* =========================================
    ESCÁNER
-   PC: LECTOR FÍSICO USB / BLUETOOTH
-   CELULAR: CÁMARA
 ========================================= */
 
 let scanner=null;
@@ -2202,68 +2276,19 @@ window.addEventListener("resize",()=>{
 
 
 /* =========================================
-   INICIAR
+   INICIAR APLICACIÓN
 ========================================= */
 
 (async()=>{
+
+ // Aplicar permisos antes de cargar la información
+ aplicarRestriccionesMenu();
 
  await cargarProductos();
 
  activarTiempoReal();
 
 })();
-</script>
-
-<!-- PERMISOS -->
-<script src="permisos.js"></script>
-
-<script>
-/* =========================================
-   RESTRICCIONES DEL MENÚ
-========================================= */
-
-function aplicarRestriccionesMenu(){
-
- if(typeof tienePermiso!=="function"){
-  console.warn("No se encontró tienePermiso() en permisos.js.");
-  return;
- }
-
- const opciones=document.querySelectorAll(
-  ".sidebar .menu-item[data-permiso]"
- );
-
- opciones.forEach(item=>{
-
-  const permiso=item.dataset.permiso;
-
-  const autorizado=tienePermiso(permiso);
-
-  item.style.display=autorizado?"flex":"none";
-
- });
-
-}
-
-/*
- * Se ejecuta después de cargar permisos.js.
- * Si permisos.js termina de cargar los permisos
- * de manera asíncrona, deberá notificarse aquí
- * cuando finalice dicha inicialización.
- */
-
-if(document.readyState==="loading"){
-
- document.addEventListener(
-  "DOMContentLoaded",
-  aplicarRestriccionesMenu
- );
-
-}else{
-
- aplicarRestriccionesMenu();
-
-}
 </script>
 
 </body>
